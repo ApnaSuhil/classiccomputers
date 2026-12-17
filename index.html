@@ -1,0 +1,4014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shop Stock &amp; Sale Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root { --brand: #1e3a8a; --brand-dark: #172554; --accent: #059669; --purple: #6d28d9; }
+    * { box-sizing: border-box; }
+    body {
+      background: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding-bottom: 92px;
+      color: #0f172a;
+    }
+    .topbar {
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      color: #fff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      box-shadow: 0 2px 10px rgba(15,23,42,.15);
+    }
+    .top-btn {
+      border-radius: 8px;
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      white-space: nowrap;
+      min-height: 34px;
+    }
+    .nav-pills .nav-link {
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.87rem;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .nav-pills .nav-link.active { background: var(--brand); color: #fff; }
+
+    /* Mobile Bottom Navigation (6 compact tabs fitting 360px cleanly) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #cbd5e1;
+      z-index: 1030;
+      box-shadow: 0 -2px 12px rgba(15,23,42,.08);
+      display: flex;
+    }
+    .bottom-nav button {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      padding: 6px 1px 7px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: #475569;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-height: 54px;
+    }
+    .bottom-nav button.active { color: var(--brand); background: #eff6ff; border-top: 3px solid var(--brand); }
+    .bottom-nav .ico { font-size: 1.08rem; line-height: 1.1; }
+
+    .stat-card, .panel-card {
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(15,23,42,.06);
+      background: #fff;
+    }
+    .scan-box {
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      font-weight: 600;
+      font-size: 0.98rem;
+      min-height: 44px;
+    }
+    .btn { min-height: 40px; touch-action: manipulation; }
+    .btn-sm { min-height: 32px; }
+    .btn-xs { min-height: 26px; padding: 2px 7px; font-size: 0.74rem; border-radius: 6px; }
+    .badge-OK { background: #dcfce7; color: #166534; }
+    .badge-LOW { background: #fef3c7; color: #92400e; }
+    .badge-OUT { background: #fee2e2; color: #991b1b; }
+    .badge-IN_STOCK { background: #dcfce7; color: #166534; }
+    .badge-SOLD { background: #fee2e2; color: #991b1b; }
+    .badge-sn { background: #ede9fe; color: #5b21b6; }
+    .btn-wa { background: #16a34a; color: #fff; font-weight: 600; border: none; }
+    .btn-wa:hover, .btn-wa:focus { background: #15803d; color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; border: none; font-weight: 600; }
+    .btn-purple:hover { background: #5b21b6; color: #fff; }
+
+    .search-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 1050;
+      max-height: 260px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(15,23,42,.12);
+    }
+    .search-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.88rem;
+    }
+    .search-item:hover { background: #eff6ff; }
+
+    .sn-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ede9fe;
+      color: #4c1d95;
+      border: 1px solid #c4b5fd;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+    .sn-chip button {
+      border: none;
+      background: transparent;
+      color: #7f1d1d;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+
+    .finder-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+    }
+    .picker-row {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .picker-row:hover { background: #f8fafc; }
+    .picker-row.selected { background: #eff6ff; border-color: #2563eb; }
+    .picker-row.disabled { background: #f1f5f9; opacity: .68; cursor: not-allowed; }
+
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.42);
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .app-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #475569;
+      padding: 14px 10px 6px;
+    }
+    .bill-preview {
+      background: #fff;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.85rem;
+    }
+    .bill-preview table th, .bill-preview table td { padding: 4px 3px; font-size: 0.79rem; }
+    .table-responsive { -webkit-overflow-scrolling: touch; }
+
+    .qr-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 230px;
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #qrReader { width: 100%; }
+    #qrReader video {
+      width: 100% !important;
+      max-height: 54vh !important;
+      object-fit: cover !important;
+      border-radius: 10px;
+      display: block;
+    }
+    #qrReader img { display: none !important; }
+    .scan-hint-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,.8);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    @media (min-width: 768px) {
+      body { padding-bottom: 24px; }
+    }
+    @media screen {
+      #fallbackPrintArea { display: none; }
+    }
+    @media print {
+      body > *:not(#fallbackPrintArea) { display: none !important; }
+      #fallbackPrintArea {
+        display: block !important;
+        width: 100%;
+        padding: 10px;
+        background: #fff;
+        color: #000;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="fallbackPrintArea"></div>
+
+<div id="loader" class="loader-overlay">
+  <div class="bg-white rounded-4 px-4 py-3 text-center shadow">
+    <div class="spinner-border text-primary mb-2"></div>
+    <div class="fw-semibold small" id="loaderText">Please wait...</div>
+  </div>
+</div>
+
+<!-- Shared Shop Categories Datalist -->
+<datalist id="shopCategoriesList">
+  <option value="Home Appliances">
+  <option value="TV & Audio">
+  <option value="Mobile & Accessories">
+  <option value="Laptop & Desktop">
+  <option value="Computer Parts">
+  <option value="PC Accessories">
+  <option value="Printer & Toner">
+  <option value="Networking / CCTV">
+</datalist>
+
+<!-- STANDALONE SERVER CONNECT SCREEN (Shown only outside Apps Script if DEFAULT_API_URL is blank) -->
+<div id="apiSetupScreen" class="container d-flex flex-column align-items-center justify-content-center py-4 d-none" style="min-height: 92vh;">
+  <div class="card panel-card p-4" style="max-width: 470px; width: 100%;">
+    <div class="text-center mb-3">
+      <div class="fs-2 mb-1">🔗</div>
+      <h5 class="fw-bold text-primary mb-1">Google Sheet Server Connect Karein</h5>
+      <small class="text-muted">One-time setup: Apna Apps Script Web App <code>/exec</code> URL paste karein.</small>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small">Apps Script Web App URL (ending with /exec)</label>
+      <input type="url" id="apiUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="form-text small">Permanent setup ke liye <code>index.html</code> ke andar <code>DEFAULT_API_URL</code> me URL paste karke upload karein — phir kisi staff ko URL nahi dalna padega.</div>
+    </div>
+    <div id="apiSetupErr" class="alert alert-danger py-2 small d-none"></div>
+    <button type="button" class="btn btn-primary w-100 fw-semibold" onclick="connectStandaloneApi()">Save &amp; Connect</button>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="container d-flex flex-column align-items-center justify-content-center py-4" style="min-height: 92vh;">
+  <div class="card panel-card p-4" style="max-width: 410px; width: 100%;">
+    <div class="text-center mb-3">
+      <div class="fs-2 mb-1">🏪</div>
+      <h4 class="fw-bold text-primary mb-1" id="loginShopName">Shop Stock &amp; Sale Manager</h4>
+      <small class="text-muted">Staff apna naam aur PIN daal kar login karein</small>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Staff Name</label>
+      <select id="loginStaff" class="form-select form-select-lg"></select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Login PIN</label>
+      <input type="password" id="loginPin" class="form-control form-control-lg" inputmode="numeric" placeholder="Apna PIN daalein">
+    </div>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="rememberLogin" checked>
+      <label class="form-check-label small fw-semibold" for="rememberLogin">Login yaad rakhein (refresh par logout nahi hoga)</label>
+    </div>
+    <div id="storageWarn" class="alert alert-warning py-1 px-2 small d-none"></div>
+    <div id="retrySessionWrap" class="alert alert-warning py-2 small d-none">
+      <div id="retrySessionMsg" class="mb-2"></div>
+      <button type="button" class="btn btn-sm btn-warning fw-semibold w-100" onclick="retrySavedSession()">↻ Dobara Session Try Karein</button>
+    </div>
+    <div id="loginErr" class="alert alert-danger py-2 small d-none"></div>
+    <button class="btn btn-primary btn-lg w-100 fw-semibold mb-2" onclick="doLogin()">Open Software</button>
+    <button class="btn btn-outline-secondary btn-sm w-100" onclick="openSupportModal()">? Help &amp; Support</button>
+  </div>
+  <div class="app-footer mt-2">
+    <div>Developed by <strong id="loginFooterDev">Suhil Kumar (ApnaSuhil Digital Point)</strong></div>
+    <div id="loginFooterCopy">© 2026 ApnaSuhil Digital Point. All Rights Reserved.</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="d-none">
+  <div class="topbar d-flex justify-content-between align-items-center gap-2 flex-wrap">
+    <div style="min-width: 0;">
+      <div class="fw-bold fs-6 text-truncate" id="topShopName">Shop Stock Manager</div>
+      <div class="small opacity-75 text-truncate">
+        <span id="topStaff"></span> • <span id="topRole"></span>
+      </div>
+    </div>
+    <div class="d-flex gap-1 align-items-center flex-wrap">
+      <button class="btn btn-warning top-btn fw-semibold d-none" id="adminNavBtn" onclick="switchTab('admin')">⚙ Admin</button>
+      <button class="btn btn-info top-btn fw-semibold text-dark" onclick="openSupportModal()">? Support</button>
+      <button class="btn btn-light top-btn" onclick="refreshAll()" title="Refresh">↻</button>
+      <button class="btn btn-outline-light top-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container py-3" style="max-width: 1160px;">
+    <div id="toastBox"></div>
+
+    <!-- Desktop Top Navigation -->
+    <ul class="nav nav-pills nav-fill bg-white p-1 rounded-3 shadow-sm mb-3 gap-1 d-none d-md-flex">
+      <li class="nav-item"><button class="nav-link active" id="tab-dash-btn" onclick="switchTab('dash')">📊 Dashboard</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-finder-btn" onclick="switchTab('finder')">🔍 Multi-Finder</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-in-btn" onclick="switchTab('in')">📥 Stock &amp; Item</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-sale-btn" onclick="switchTab('sale')">₹ Sale Bill</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-stock-btn" onclick="switchTab('stock')">📦 Stock List</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-history-btn" onclick="switchTab('history')">🕒 History</button></li>
+    </ul>
+
+    <!-- TAB 1: DASHBOARD -->
+    <div id="tab-dash">
+      <div class="row g-2 g-md-3 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="card stat-card p-3 h-100">
+            <div class="small text-muted">Aaj ki Sale</div>
+            <div class="fs-4 fw-bold text-success" id="statTodaySales">₹0</div>
+            <div class="small text-muted"><span id="statTodayBills">0</span> bills</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card p-3 h-100">
+            <div class="small text-muted">Total Products</div>
+            <div class="fs-4 fw-bold text-primary" id="statSkus">0</div>
+            <div class="small text-muted"><span id="statUnits">0</span> qty • <span id="statSerials">0</span> S/N</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card p-3 h-100">
+            <div class="small text-muted">Stock Value</div>
+            <div class="fs-4 fw-bold text-dark" id="statValue">₹0</div>
+            <div class="small text-muted" id="statProfitWrap">Purchase cost</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card p-3 h-100">
+            <div class="small text-muted">Low / Out Stock</div>
+            <div class="fs-4 fw-bold text-danger" id="statLow">0</div>
+            <div class="small text-muted">Order needed</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Shortcuts -->
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-primary fw-semibold" onclick="switchTab('sale')">+ Naya Sale Bill</button>
+        <button class="btn btn-purple fw-semibold" onclick="switchTab('finder')">🔍 Multi-Finder Scan</button>
+        <button class="btn btn-success fw-semibold" onclick="switchTab('in');switchStockSub('in');">📥 Stock IN / IMEI</button>
+        <button class="btn btn-outline-primary fw-semibold" onclick="switchTab('in');switchStockSub('create');">➕ Item Create</button>
+      </div>
+
+      <!-- Low Stock Banner -->
+      <div id="dashAlertCard" class="card panel-card border-start border-5 border-danger p-3 mb-3 d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h6 class="fw-bold text-danger mb-1">⚠ Reorder Alert: <span id="dashAlertCount">0</span> item kam hain!</h6>
+            <div class="small text-muted">WhatsApp Group me turant order message bhejein.</div>
+          </div>
+          <button class="btn btn-wa" onclick="openWhatsAppModal(APP.alertMessage)">📲 WhatsApp Group Alert</button>
+        </div>
+      </div>
+
+      <!-- Today's Staff Activity -->
+      <div class="card panel-card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Aaj ka Staff Work (All Users)</h6>
+          <button class="btn btn-sm btn-outline-primary" onclick="switchTab('history')">Full History →</button>
+        </div>
+        <div id="dashStaffStrip" class="d-flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Recent Bills -->
+      <div class="card panel-card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Recent Sale Bills</h6>
+          <button class="btn btn-sm btn-primary" onclick="switchTab('sale')">+ Naya Bill</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Bill No</th><th>Date</th><th>Customer</th><th>Total</th><th>Staff</th><th>Action</th></tr>
+            </thead>
+            <tbody id="recentSalesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: UNIVERSAL MULTI-FINDER -->
+    <div id="tab-finder" class="d-none">
+      <div class="card panel-card p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h5 class="fw-bold mb-0" style="color: var(--purple);">🔍 Multi-Finder (Marg ERP Linked Search)</h5>
+            <small class="text-muted">Barcode, IMEI / Serial No., Model, Color, HSN, Supplier, Customer ya Bill No — kuch bhi scan ya type karein</small>
+          </div>
+          <button type="button" class="btn btn-purple btn-sm" onclick="openScanner('finder')">📷 Live Scan Search</button>
+        </div>
+
+        <div class="input-group input-group-lg mb-3">
+          <input type="text" id="finderInput" class="form-control scan-box" placeholder="Barcode, IMEI, Model, Color, Name, Mobile, Bill No...">
+          <button class="btn btn-primary fw-semibold" type="button" onclick="runMultiFinder()">Find</button>
+          <button class="btn btn-outline-secondary" type="button" onclick="clearMultiFinder()">Clear</button>
+        </div>
+
+        <div id="finderFilterBar" class="d-flex flex-wrap gap-1 mb-3 d-none">
+          <button class="btn btn-sm btn-dark" id="ffBtn-all" onclick="setFinderFilter('all')">All</button>
+          <button class="btn btn-sm btn-outline-primary" id="ffBtn-products" onclick="setFinderFilter('products')">Products (<span id="ffCnt-products">0</span>)</button>
+          <button class="btn btn-sm btn-outline-success" id="ffBtn-serials" onclick="setFinderFilter('serials')">IMEI / S/N (<span id="ffCnt-serials">0</span>)</button>
+          <button class="btn btn-sm btn-outline-warning text-dark" id="ffBtn-bills" onclick="setFinderFilter('bills')">Sale Bills (<span id="ffCnt-bills">0</span>)</button>
+        </div>
+
+        <div id="finderEmpty" class="text-center text-muted py-4 border rounded-3 bg-light">
+          <div class="fs-2 mb-1">🔎</div>
+          <div class="fw-semibold">Barcode ya IMEI scan karein — dono taraf ka pura linked record turant dikhega!</div>
+          <div class="small mt-1">Example: <em>Dell Black</em>, <em>Vivo</em>, <em>890123...</em>, <em>356789...</em>, ya <em>Customer Mobile</em></div>
+        </div>
+
+        <div id="finderResults" class="d-none">
+          <div id="finderProductsSec" class="mb-4 d-none">
+            <h6 class="fw-bold text-primary border-bottom pb-1 mb-2">Matched Products (Master Record)</h6>
+            <div id="finderProductsList" class="row g-2"></div>
+          </div>
+
+          <div id="finderSerialsSec" class="mb-4 d-none">
+            <h6 class="fw-bold text-success border-bottom pb-1 mb-2">Matched Serial Numbers / IMEI (Linked Batch &amp; Sale Status)</h6>
+            <div id="finderSerialsList" class="row g-2"></div>
+          </div>
+
+          <div id="finderBillsSec" class="mb-2 d-none">
+            <h6 class="fw-bold text-dark border-bottom pb-1 mb-2">Matched Sale Bills</h6>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0" style="min-width:600px;">
+                <thead class="table-light">
+                  <tr><th>Bill No</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Staff</th><th>Action</th></tr>
+                </thead>
+                <tbody id="finderBillsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: STOCK & ITEM (MARG STEP 1 & STEP 2) -->
+    <div id="tab-in" class="d-none">
+      <div class="card panel-card p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-success fw-semibold" id="stockSubBtn-in" onclick="switchStockSub('in')">📥 Stock IN (Purchase + IMEI)</button>
+            <button type="button" class="btn btn-outline-primary fw-semibold" id="stockSubBtn-create" onclick="switchStockSub('create')">➕ Item Create (Master Only)</button>
+          </div>
+          <button type="button" id="btnStockTabScan" class="btn btn-outline-primary btn-sm fw-semibold" onclick="openScanner('in')">📷 Live Barcode Scan</button>
+        </div>
+
+        <!-- SUB A: STOCK IN (PURCHASE ENTRY + MULTI-IMEI MAPPING) -->
+        <div id="stockSub-in">
+          <div class="alert alert-info py-2 px-3 small mb-3">
+            <strong>Marg ERP Style Mapping:</strong> <em>Barcode / Model Code</em> me box ka common model barcode (EAN/UPC) dalein, aur har physical piece ka alag <strong>IMEI / Serial No.</strong> neeche <strong>IMEI / S/N Tracking</strong> box me scan karein. Ek baar save hone par Barcode aur IMEI dono aapas me link ho jayenge!
+          </div>
+
+          <!-- Quick Auto-Fill from Saved Master Items -->
+          <div class="mb-3 position-relative">
+            <label class="form-label small fw-semibold mb-1 text-primary">🔍 Saved Model / Color se Quick Auto-Fill</label>
+            <input type="text" id="inModelSearch" class="form-control" placeholder="Item Name, Model, Color ya Barcode type karein..." oninput="renderInModelResults()" autocomplete="off">
+            <div id="inModelResults" class="search-dropdown d-none"></div>
+          </div>
+
+          <form id="stockInForm" onsubmit="submitStockIn(event)">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Product Barcode / EAN / Model Code *</label>
+                <div class="input-group">
+                  <input type="text" id="inBarcode" class="form-control scan-box" placeholder="Barcode scan ya type karein..." required>
+                  <button class="btn btn-primary" type="button" onclick="lookupForStockIn('Manual')">Find</button>
+                </div>
+                <div id="inLookupMsg" class="small mt-1"></div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Product Name *</label>
+                <input type="text" id="inName" class="form-control" placeholder="e.g. Dell Inspiron 15 - Black" required>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Model</label>
+                <input type="text" id="inModel" class="form-control" placeholder="e.g. Inspiron 15 / T5x">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Color / Variant</label>
+                <input type="text" id="inColor" class="form-control" placeholder="e.g. Black / Silver">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Category</label>
+                <input type="text" id="inCategory" class="form-control" list="shopCategoriesList" placeholder="Select ya type...">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Purchase Date</label>
+                <input type="date" id="inDate" class="form-control" required>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">HSN Code</label>
+                <input type="text" id="inHsn" class="form-control" placeholder="e.g. 8517">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">GST %</label>
+                <select id="inGst" class="form-select">
+                  <option value="0">0%</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18" selected>18%</option>
+                  <option value="28">28%</option>
+                </select>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">Unit</label>
+                <select id="inUnit" class="form-select">
+                  <option value="PCS">PCS</option><option value="BOX">BOX</option>
+                  <option value="SET">SET</option><option value="KG">KG</option>
+                  <option value="MTR">MTR</option><option value="PKT">PKT</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Purchase Rate (₹) *</label>
+                <input type="number" step="0.01" min="0" id="inPurRate" class="form-control" required>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Sale Rate (₹) *</label>
+                <input type="number" step="0.01" min="0" id="inSaleRate" class="form-control" required>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">Qty *</label>
+                <input type="number" step="any" min="0.01" id="inQty" class="form-control" value="1" required>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">Min Limit</label>
+                <input type="number" step="any" min="0" id="inMin" class="form-control" value="2">
+              </div>
+              <div class="col-4 col-md-4">
+                <label class="form-label fw-semibold">Supplier / Party</label>
+                <input type="text" id="inSupplier" class="form-control" placeholder="Kahan se maal aaya">
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold">Notes / Invoice Ref</label>
+                <input type="text" id="inNotes" class="form-control" placeholder="Bill no / warranty">
+              </div>
+            </div>
+
+            <!-- Serial Number / IMEI Tracking Box -->
+            <div class="border rounded-3 p-3 mt-3" style="background:#f5f3ff; border-color:#c4b5fd !important;">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="inTrackSn" onchange="toggleInSnPanel()">
+                  <label class="form-check-label fw-bold" style="color:#5b21b6;" for="inTrackSn">
+                    🔗 Serial No. / IMEI Tracking ON (Barcode ↔ IMEI Mapping)
+                  </label>
+                </div>
+                <span class="badge badge-sn" id="inSnCountBadge">0 S/N Added</span>
+              </div>
+
+              <div id="inSnPanel" class="d-none">
+                <div class="small text-muted mb-2">
+                  Har phone / laptop ka unique <strong>IMEI 1 ya Serial No.</strong> scan karein (USB scanner + Enter, ya Live Camera se lagatar scan karein). <strong>Qty apne aap count ho jayegi!</strong>
+                </div>
+                <div class="input-group mb-2">
+                  <input type="text" id="inSnEntryInput" class="form-control" placeholder="IMEI / Serial No. scan ya type karke Enter...">
+                  <button type="button" class="btn btn-primary" onclick="addQueuedSnFromInput()">+ Add</button>
+                  <button type="button" class="btn btn-purple" onclick="openScanner('sn')">📷 Live Batch Scan</button>
+                </div>
+                <div class="mb-2">
+                  <button type="button" class="btn btn-xs btn-outline-secondary" onclick="toggleBulkPaste()">📋 Multiple IMEI Paste Karein</button>
+                  <button type="button" class="btn btn-xs btn-outline-danger ms-1" onclick="clearQueuedSns()">Clear All S/N</button>
+                </div>
+                <div id="bulkSnWrap" class="d-none mb-2">
+                  <textarea id="bulkSnText" class="form-control form-control-sm mb-1" rows="3" placeholder="Har line me ya comma se separate IMEI/S/N paste karein..."></textarea>
+                  <button type="button" class="btn btn-sm btn-primary" onclick="importBulkSns()">Import S/N List</button>
+                </div>
+                <div id="inSnChips" class="d-flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <input type="hidden" id="inMode" value="Manual">
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+              <button type="submit" class="btn btn-success btn-lg px-4 fw-semibold">✓ Stock Save Karo</button>
+              <button type="button" class="btn btn-outline-secondary" onclick="resetStockForm()">Clear All</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- SUB B: ITEM CREATE (MARG STEP 1 — MASTER ONLY) -->
+        <div id="stockSub-create" class="d-none">
+          <div class="alert alert-primary py-2 px-3 small mb-3">
+            <strong>Step 1 — Master Item Creation:</strong> Yahan naye model ka <strong>Barcode = Name + Model + Color + HSN + GST% + Rate</strong> ek baar save karein (0 opening stock ke saath). Uske baad jab bhi maal aaye, <strong>Stock IN</strong> me barcode scan karke seedha IMEI/Serial scan karein!
+          </div>
+          <form id="createItemForm" onsubmit="submitCreateMaster(event)">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Product Barcode / EAN / Model Code *</label>
+                <div class="input-group">
+                  <input type="text" id="crBarcode" class="form-control scan-box" placeholder="Box barcode scan ya custom code..." required>
+                  <button type="button" class="btn btn-outline-primary" onclick="openScanner('create')">📷</button>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Item Name *</label>
+                <input type="text" id="crName" class="form-control" placeholder="e.g. Dell Inspiron 15 - Black" required>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Model</label>
+                <input type="text" id="crModel" class="form-control" placeholder="e.g. Inspiron 15 3520">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Color / Variant</label>
+                <input type="text" id="crColor" class="form-control" placeholder="e.g. Black / 8-512GB">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Category</label>
+                <input type="text" id="crCategory" class="form-control" list="shopCategoriesList" placeholder="Select ya type...">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">HSN Code</label>
+                <input type="text" id="crHsn" class="form-control" placeholder="e.g. 8471 / 8517">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">GST %</label>
+                <select id="crGst" class="form-select">
+                  <option value="0">0%</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18" selected>18%</option>
+                  <option value="28">28%</option>
+                </select>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">Unit</label>
+                <select id="crUnit" class="form-select">
+                  <option value="PCS">PCS</option><option value="BOX">BOX</option>
+                  <option value="SET">SET</option><option value="KG">KG</option>
+                  <option value="MTR">MTR</option><option value="PKT">PKT</option>
+                </select>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label fw-semibold">Min Limit</label>
+                <input type="number" step="any" min="0" id="crMin" class="form-control" value="2">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Default Purchase Rate (₹)</label>
+                <input type="number" step="0.01" min="0" id="crPurRate" class="form-control" value="0">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Default Sale Rate (₹)</label>
+                <input type="number" step="0.01" min="0" id="crSaleRate" class="form-control" value="0">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Default Supplier</label>
+                <input type="text" id="crSupplier" class="form-control" placeholder="Optional">
+              </div>
+              <div class="col-12 col-md-6 d-flex align-items-end">
+                <div class="form-check form-switch pb-2">
+                  <input class="form-check-input" type="checkbox" id="crTrackSn" checked>
+                  <label class="form-check-label fw-semibold" for="crTrackSn">IMEI / Serial No. Tracking ON (Mobile/Laptop)</label>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4 d-flex gap-2 flex-wrap">
+              <button type="submit" class="btn btn-primary btn-lg px-4 fw-semibold">✓ Master Item Save Karo</button>
+              <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('createItemForm').reset();document.getElementById('crGst').value='18';document.getElementById('crMin').value='2';document.getElementById('crTrackSn').checked=true;">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SALE BILL (MARG STEP 3 — DUAL DIRECTION) -->
+    <div id="tab-sale" class="d-none">
+      <div class="card panel-card p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <h5 class="fw-bold text-primary mb-0">Sale Bill (Dual Barcode / IMEI Scan)</h5>
+            <small class="text-muted">IMEI scan = direct piece add • Model Barcode scan = available S/N list popup</small>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <select id="saleTaxMode" class="form-select form-select-sm" style="width:auto;" onchange="renderCart()">
+              <option value="INCL">GST Included (MRP)</option>
+              <option value="EXCL">GST Extra (+Tax)</option>
+              <option value="NONE">Non-GST Bill</option>
+            </select>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="fastScanMode" checked>
+              <label class="form-check-label small fw-semibold" for="fastScanMode">Marg Mode</label>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="openScanner('sale')">📷 Live Scan</button>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold mb-1">Barcode ya IMEI / Serial No. Scan Karein</label>
+            <div class="input-group">
+              <input type="text" id="saleBarcode" class="form-control scan-box" placeholder="EAN Barcode ya IMEI/S/N scan...">
+              <button class="btn btn-primary" type="button" onclick="lookupForSale('Manual')">Add</button>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 position-relative">
+            <label class="form-label small fw-semibold mb-1">Product Naam / Model / Color se Search</label>
+            <input type="text" id="saleSearch" class="form-control" style="min-height:44px;" placeholder="Type name, model, color, HSN ya barcode..." oninput="renderSaleSearchResults()" autocomplete="off">
+            <div id="saleSearchResults" class="search-dropdown d-none"></div>
+          </div>
+        </div>
+
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered align-middle mb-0" style="min-width: 680px;">
+            <thead class="table-light">
+              <tr><th>Item / Model / Color</th><th>HSN / GST</th><th style="width:155px">S/N / IMEI Sold</th><th style="width:82px">Qty</th><th style="width:105px">Rate (₹)</th><th>Amount</th><th></th></tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+            <tfoot id="cartFooter">
+              <tr id="cartTaxBreakdownRow" class="small text-muted d-none">
+                <td colspan="5" class="text-end" id="cartTaxLabel">Taxable: ₹0.00 | CGST: ₹0.00 | SGST: ₹0.00</td>
+                <td colspan="2" id="cartTaxAmt">₹0.00</td>
+              </tr>
+              <tr class="table-primary fw-bold">
+                <td colspan="5" class="text-end fs-6">Grand Total:</td>
+                <td colspan="2" class="fs-5" id="cartTotal">₹0.00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Sale Date</label>
+            <input type="date" id="saleDate" class="form-control">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Payment Mode</label>
+            <select id="salePayment" class="form-select">
+              <option value="Cash">Cash</option><option value="UPI">UPI</option>
+              <option value="Card">Card</option><option value="Credit">Udhaar / Credit</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Customer Name</label>
+            <input type="text" id="saleCustName" class="form-control" placeholder="Walk-in Customer">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Customer Mobile</label>
+            <input type="tel" id="saleCustPhone" class="form-control" inputmode="numeric" placeholder="WhatsApp Bill ke liye">
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-primary btn-lg px-4 fw-semibold" onclick="submitSaleBill()">✓ Save Bill &amp; Print/Share</button>
+          <button class="btn btn-outline-danger" onclick="clearCart()">Clear Bill</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: STOCK LIST -->
+    <div id="tab-stock" class="d-none">
+      <div class="card panel-card p-3">
+        <div class="row g-2 mb-3 align-items-center">
+          <div class="col-12 col-md-4">
+            <input type="text" id="stockFilter" class="form-control" placeholder="Search Name, Model, Color, Barcode, HSN, S/N..." oninput="renderStockTable()">
+          </div>
+          <div class="col-6 col-md-2">
+            <select id="stockCatFilter" class="form-select" onchange="renderStockTable()">
+              <option value="ALL">All Categories</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select id="stockStatusFilter" class="form-select" onchange="renderStockTable()">
+              <option value="ALL">All Status</option>
+              <option value="LOWOUT">Low / Out</option>
+              <option value="OK">In Stock</option>
+              <option value="SN">S/N Tracked</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4 d-flex gap-1 justify-content-md-end flex-wrap">
+            <button class="btn btn-primary btn-sm" onclick="printStockReport()">🖨 Print</button>
+            <button class="btn btn-outline-dark btn-sm" onclick="exportStockCsv()">⬇ CSV</button>
+            <button class="btn btn-wa btn-sm" onclick="sendAllLowToWhatsApp()">📲 Order Alert</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0" style="min-width: 820px;">
+            <thead class="table-light">
+              <tr><th>Barcode</th><th>Product / Model / Color</th><th>Category</th><th>HSN / GST</th><th>Stock / Min</th><th>Pur. / Sale</th><th>Status</th><th>S/N &amp; Action</th></tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: HISTORY & PRINT -->
+    <div id="tab-history" class="d-none">
+      <div class="card panel-card p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Sabhi Staff ka Data, History &amp; Reprint</h5>
+          <button class="btn btn-sm btn-primary" onclick="loadHistory()">🔄 Filter / Refresh</button>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-0">From Date</label>
+            <input type="date" id="histFrom" class="form-control form-control-sm">
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-0">To Date</label>
+            <input type="date" id="histTo" class="form-control form-control-sm">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-0">Staff User</label>
+            <select id="histStaff" class="form-select form-select-sm">
+              <option value="ALL">All Staff Users</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-5">
+            <label class="form-label small mb-0">Search</label>
+            <input type="text" id="histSearch" class="form-control form-control-sm" placeholder="Bill No, Item, Model, Color, Customer, Mobile, S/N...">
+          </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item"><button class="nav-link active fw-semibold" id="histBtn-bills" onclick="switchHistSub('bills')">Sales Bills</button></li>
+          <li class="nav-item"><button class="nav-link fw-semibold" id="histBtn-in" onclick="switchHistSub('in')">Stock IN</button></li>
+          <li class="nav-item"><button class="nav-link fw-semibold" id="histBtn-staff" onclick="switchHistSub('staff')">Staff Summary</button></li>
+        </ul>
+
+        <div id="histSub-bills">
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0" style="min-width: 660px;">
+              <thead class="table-light">
+                <tr><th>Bill No</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Mode</th><th>Staff</th><th>Print / Share</th></tr>
+              </thead>
+              <tbody id="histBillsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="histSub-in" class="d-none">
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0" style="min-width: 760px;">
+              <thead class="table-light">
+                <tr><th>Entry ID</th><th>Date</th><th>Item / Model / Color / S/N</th><th>Qty</th><th>Pur. Rate</th><th>Total</th><th>Supplier</th><th>Mode</th><th>Staff</th></tr>
+              </thead>
+              <tbody id="histInBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="histSub-staff" class="d-none">
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0" style="min-width: 560px;">
+              <thead class="table-light">
+                <tr><th>Staff Name</th><th>Sale Bills</th><th>Total Sale (₹)</th><th class="owner-only-col d-none">Profit (₹)</th><th>Stock IN Entries</th><th>Qty Added</th><th>Purchase Cost (₹)</th></tr>
+              </thead>
+              <tbody id="histStaffBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 7: ADMIN SETTINGS (OWNER ONLY) -->
+    <div id="tab-admin" class="d-none">
+      <div class="card panel-card p-3 p-md-4 mb-3">
+        <h5 class="fw-bold text-primary mb-3">⚙ Shop, Print, GST, Alert &amp; Support Settings (Owner Only)</h5>
+        <form onsubmit="saveAdminSettings(event)">
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Shop Name</label>
+              <input type="text" id="admShopName" class="form-control">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Shop Phone</label>
+              <input type="text" id="admShopPhone" class="form-control">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">GSTIN (Optional)</label>
+              <input type="text" id="admShopGstin" class="form-control">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Shop Address (Bill Header)</label>
+              <input type="text" id="admShopAddr" class="form-control">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Default Print Size</label>
+              <select id="admPrintSize" class="form-select">
+                <option value="58mm">58mm Thermal</option>
+                <option value="80mm">80mm Thermal</option>
+                <option value="A4">A4 Full Page</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Default GST Mode</label>
+              <select id="admTaxMode" class="form-select">
+                <option value="INCL">GST Included (MRP)</option>
+                <option value="EXCL">GST Extra (+Tax)</option>
+                <option value="NONE">Non-GST Bill</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">WhatsApp Group Invite Link</label>
+              <input type="text" id="admWaLink" class="form-control" placeholder="https://chat.whatsapp.com/...">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Alert Email (Auto Low Stock)</label>
+              <input type="email" id="admAlertEmail" class="form-control">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Telegram Bot Token (Optional Free Auto)</label>
+              <input type="text" id="admTgToken" class="form-control">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Telegram Group Chat ID</label>
+              <input type="text" id="admTgChat" class="form-control" placeholder="-100...">
+            </div>
+
+            <div class="col-12"><hr class="my-1"><div class="fw-bold text-dark">Developer &amp; Support Info</div></div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Developer Name</label>
+              <input type="text" id="admDevName" class="form-control">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold">Copyright Text</label>
+              <input type="text" id="admCopyText" class="form-control">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Support WhatsApp (e.g. 9198...)</label>
+              <input type="text" id="admSupWa" class="form-control" placeholder="Country code ke saath">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Support Call Phone</label>
+              <input type="text" id="admSupPhone" class="form-control">
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Support Email</label>
+              <input type="email" id="admSupEmail" class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Support Message</label>
+              <input type="text" id="admSupNote" class="form-control">
+            </div>
+          </div>
+          <div class="mt-3">
+            <button type="submit" class="btn btn-primary fw-semibold px-4">💾 Save All Settings</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card panel-card p-3 p-md-4">
+        <h5 class="fw-bold text-dark mb-3">👥 Multi-Staff Users &amp; PIN Manager</h5>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <input type="text" id="newStaffName" class="form-control" placeholder="Staff Name">
+          </div>
+          <div class="col-6 col-md-2">
+            <input type="text" id="newStaffPin" class="form-control" inputmode="numeric" placeholder="PIN (4+ digit)">
+          </div>
+          <div class="col-6 col-md-2">
+            <select id="newStaffRole" class="form-select">
+              <option value="STAFF">STAFF</option>
+              <option value="OWNER">OWNER</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <input type="text" id="newStaffPhone" class="form-control" placeholder="Mobile (Optional)">
+          </div>
+          <div class="col-12 col-md-2">
+            <button class="btn btn-success w-100 fw-semibold" onclick="addOrUpdateStaff()">+ Save Staff</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Staff Name</th><th>PIN</th><th>Role</th><th>Phone</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="adminStaffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- APP FOOTER (ALWAYS VISIBLE) -->
+    <div class="app-footer mt-3 border-top">
+      <div>Developed by <strong id="footerDev">Suhil Kumar (ApnaSuhil Digital Point)</strong></div>
+      <div class="mt-1">
+        <span id="footerCopy">© 2026 ApnaSuhil Digital Point. All Rights Reserved.</span>
+        &nbsp;•&nbsp;
+        <a href="javascript:void(0)" class="fw-semibold text-decoration-none" onclick="openSupportModal()">Support &amp; Help</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation (6 compact icons) -->
+  <nav class="bottom-nav d-flex d-md-none">
+    <button class="active" id="mob-dash-btn" onclick="switchTab('dash')"><span class="ico">📊</span>Home</button>
+    <button id="mob-finder-btn" onclick="switchTab('finder')"><span class="ico">🔍</span>Finder</button>
+    <button id="mob-in-btn" onclick="switchTab('in')"><span class="ico">📥</span>Stock</button>
+    <button id="mob-sale-btn" onclick="switchTab('sale')"><span class="ico">₹</span>Sale</button>
+    <button id="mob-stock-btn" onclick="switchTab('stock')"><span class="ico">📦</span>List</button>
+    <button id="mob-history-btn" onclick="switchTab('history')"><span class="ico">🕒</span>History</button>
+  </nav>
+</div>
+
+<!-- MODAL 1: LIVE AUTO CAMERA / QR & BARCODE SCANNER -->
+<div class="modal fade" id="scannerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <div>
+          <h6 class="modal-title fw-bold mb-0">Live QR &amp; Barcode Scanner</h6>
+          <small class="text-muted" id="scanTargetLabel">Automatic scan mode</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-2 p-sm-3 text-center">
+        <div class="qr-wrap mb-2">
+          <div id="qrReader"></div>
+          <div class="scan-hint-pill" id="scanOverlayHint">Camera chalu ho raha hai...</div>
+        </div>
+
+        <div id="scanStatus" class="small fw-semibold text-muted mb-2" style="min-height: 20px;"></div>
+        <div id="scanLiveResult" class="alert alert-success py-1 px-2 small mb-2 d-none"></div>
+
+        <div id="continuousScanWrap" class="form-check form-switch d-inline-flex align-items-center gap-2 mb-2 d-none">
+          <input class="form-check-input mt-0" type="checkbox" id="continuousScanMode">
+          <label class="form-check-label small fw-semibold" for="continuousScanMode" id="continuousScanLabel">Lagatar Scan (kai items ek saath)</label>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-center gap-1 mb-2">
+          <button type="button" class="btn btn-sm btn-outline-primary d-none" id="btnSwitchCam" onclick="switchScannerCamera()">🔄 Switch Cam</button>
+          <button type="button" class="btn btn-sm btn-outline-warning text-dark d-none" id="btnTorch" onclick="toggleScannerTorch()">🔦 Flash</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="btnRetryLive" onclick="startLiveCamera(true)">↻ Dobara Chalu</button>
+        </div>
+
+        <div class="border-top pt-2 mt-1">
+          <div class="small text-muted mb-1">Agar browser live camera block kare to fallback use karein:</div>
+          <label class="btn btn-primary btn-sm w-100 fw-semibold mb-0">
+            📸 Photo Capture se Scan Karein
+            <input type="file" id="scanPhotoInput" accept="image/*" capture="environment" class="d-none" onchange="scanFromPhoto(this)">
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer py-2 d-flex justify-content-between">
+        <span class="small text-muted">Scanned: <strong id="scanCountBadge">0</strong></span>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Done / Band Karein</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: MARG ERP SERIAL / IMEI PICKER (WHEN BARCODE IS SCANNED ON SALE BILL) -->
+<div class="modal fade" id="serialPickerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white py-2">
+        <div>
+          <h6 class="modal-title fw-bold mb-0">IMEI / Serial No. Select Karein</h6>
+          <small id="pickerProdMeta" class="opacity-75"></small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group mb-2">
+          <input type="text" id="pickerSearch" class="form-control" placeholder="IMEI / S/N search ya scan..." oninput="renderPickerList()">
+          <button type="button" class="btn btn-purple" onclick="openScannerFromPicker()">📷 Scan IMEI</button>
+        </div>
+        <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+          <span>Available IN_STOCK: <strong id="pickerAvailCount">0</strong></span>
+          <span>Selected: <strong id="pickerSelCount">0</strong></span>
+        </div>
+        <div id="pickerList" class="d-flex flex-column gap-2"></div>
+        <div id="pickerNoSnWrap" class="alert alert-warning small mt-2 d-none">
+          Is model ke koi <code>IN_STOCK</code> serial number abhi <code>Serial_Master</code> me nahi mile.
+          <div class="mt-2">
+            <button type="button" class="btn btn-sm btn-warning fw-semibold" onclick="addPickerWithoutSerial()">Bina Serial Add Karein (Legacy Stock)</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 d-flex justify-content-between">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary fw-semibold" onclick="confirmPickerSelection()">✓ Bill me Add Karein (<span id="pickerBtnCount">0</span>)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: PRODUCT SERIAL / IMEI VIEWER (FROM STOCK LIST / MULTI-FINDER) -->
+<div class="modal fade" id="serialViewerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header py-2" style="background: var(--purple); color:#fff;">
+        <div>
+          <h6 class="modal-title fw-bold mb-0" id="viewerTitle">Serial / IMEI Records</h6>
+          <small id="viewerSubtitle" class="opacity-75"></small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2 align-items-center">
+          <div class="col-7 col-md-6">
+            <input type="text" id="viewerSearch" class="form-control form-control-sm" placeholder="IMEI, Customer, Bill No..." oninput="renderViewerList()">
+          </div>
+          <div class="col-5 col-md-3">
+            <select id="viewerStatusFilter" class="form-select form-select-sm" onchange="renderViewerList()">
+              <option value="ALL">All Pieces</option>
+              <option value="IN_STOCK">IN_STOCK Only</option>
+              <option value="SOLD">SOLD Only</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3 text-md-end small fw-semibold" id="viewerCounts"></div>
+        </div>
+        <div id="viewerList" class="table-responsive"></div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 4: OWNER-ONLY EDIT PRODUCT (NO STOCK DOUBLE COUNT) -->
+<div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning py-2">
+        <h6 class="modal-title fw-bold mb-0">✏ Edit Product Master / Rate (Owner)</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form onsubmit="submitEditProduct(event)">
+        <div class="modal-body">
+          <div class="small text-muted mb-2">Barcode: <strong id="epBarcodeLabel"></strong> • Current Stock safe rahega (<strong id="epStockLabel"></strong>)</div>
+          <input type="hidden" id="epBarcode">
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label small fw-semibold mb-0">Item Name</label>
+              <input type="text" id="epName" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-0">Model</label>
+              <input type="text" id="epModel" class="form-control form-control-sm">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-0">Color / Variant</label>
+              <input type="text" id="epColor" class="form-control form-control-sm">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-0">Category</label>
+              <input type="text" id="epCategory" class="form-control form-control-sm" list="shopCategoriesList">
+            </div>
+            <div class="col-3">
+              <label class="form-label small fw-semibold mb-0">HSN</label>
+              <input type="text" id="epHsn" class="form-control form-control-sm">
+            </div>
+            <div class="col-3">
+              <label class="form-label small fw-semibold mb-0">GST %</label>
+              <select id="epGst" class="form-select form-select-sm">
+                <option value="0">0%</option><option value="5">5%</option>
+                <option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold mb-0">Pur. Rate (₹)</label>
+              <input type="number" step="0.01" min="0" id="epPurRate" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold mb-0">Sale Rate (₹)</label>
+              <input type="number" step="0.01" min="0" id="epSaleRate" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold mb-0">Min Limit</label>
+              <input type="number" step="any" min="0" id="epMin" class="form-control form-control-sm">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-0">Unit</label>
+              <select id="epUnit" class="form-select form-select-sm">
+                <option value="PCS">PCS</option><option value="BOX">BOX</option>
+                <option value="SET">SET</option><option value="KG">KG</option>
+                <option value="MTR">MTR</option><option value="PKT">PKT</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-0">Supplier</label>
+              <input type="text" id="epSupplier" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 mt-2">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="epTrackSn">
+                <label class="form-check-label small fw-semibold" for="epTrackSn">Serial No. / IMEI Tracking ON</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm fw-semibold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 5: WHATSAPP LOW STOCK ALERT -->
+<div class="modal fade" id="waModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h6 class="modal-title fw-bold">WhatsApp Group Low Stock Alert</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">Copy button dabakar apne WhatsApp Group me paste aur Send karein:</p>
+        <textarea id="waMessageText" class="form-control mb-3" rows="9" readonly></textarea>
+        <div class="d-grid gap-2">
+          <button class="btn btn-wa btn-lg" onclick="copyAndOpenGroup()">📋 Copy &amp; Group Kholo</button>
+          <button class="btn btn-outline-success" onclick="openDirectWaShare()">↗ Direct WhatsApp Share</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 6: RECEIPT PRINT & SHARE -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold text-success">Bill Receipt — Print &amp; Share</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+          <label class="small fw-semibold mb-0">Print Format:</label>
+          <select id="receiptPrintSize" class="form-select form-select-sm" style="width:auto;" onchange="renderReceiptPreview()">
+            <option value="58mm">58mm Thermal</option>
+            <option value="80mm">80mm Thermal</option>
+            <option value="A4">A4 Invoice</option>
+          </select>
+        </div>
+        <div id="receiptPreviewArea" class="bill-preview"></div>
+      </div>
+      <div class="modal-footer d-flex flex-wrap gap-1 justify-content-between">
+        <div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-primary btn-sm fw-semibold" onclick="printCurrentReceipt()">🖨 Print</button>
+          <button class="btn btn-wa btn-sm" onclick="shareCurrentReceiptWa()">📲 WhatsApp</button>
+          <button class="btn btn-outline-primary btn-sm" onclick="shareCurrentReceiptNative()">↗ Share</button>
+          <button class="btn btn-outline-dark btn-sm" onclick="downloadCurrentReceipt()">⬇ Save</button>
+        </div>
+        <div class="d-flex gap-1">
+          <button id="receiptWaBtn" class="btn btn-danger btn-sm d-none" onclick="openLastSaleAlert()">⚠ Low Stock</button>
+          <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 7: SUPPORT & DEVELOPER INFO -->
+<div class="modal fade" id="supportModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h6 class="modal-title fw-bold">About &amp; Technical Support</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="text-center border rounded-3 p-3 bg-light mb-3">
+          <div class="fw-bold fs-6">Shop Stock &amp; Sale Manager <span class="badge bg-primary">v4.0</span></div>
+          <div class="small text-muted mt-1">Developed by</div>
+          <div class="fw-bold text-primary" id="supDevName">Suhil Kumar (ApnaSuhil Digital Point)</div>
+          <div class="small text-muted mt-2" id="supCopyText">© 2026 ApnaSuhil Digital Point. All Rights Reserved.</div>
+        </div>
+
+        <p class="small text-muted mb-2" id="supNote"></p>
+        <div id="supActions" class="d-grid gap-2 mb-3"></div>
+        <button type="button" id="btnResetApiUrl" class="btn btn-outline-secondary btn-sm w-100 mb-3 d-none" onclick="resetStandaloneApiUrl()">⚙ Change Google Sheet Server URL</button>
+
+        <div class="accordion accordion-flush border rounded-3" id="helpAcc">
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed py-2 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#h1">
+                Barcode ↔ IMEI mapping kaise kaam karti hai?
+              </button>
+            </h2>
+            <div id="h1" class="accordion-collapse collapse" data-bs-parent="#helpAcc">
+              <div class="accordion-body small py-2">
+                1) <strong>Item Create</strong> me ek model ka Barcode, Name, Model, Color, GST% save karein. 2) <strong>Stock IN</strong> me Barcode scan karke <strong>IMEI Tracking ON</strong> karein aur har dabbe ka unique IMEI/S/N scan karein. 3) <strong>Sale Bill</strong> me chahe IMEI scan karein (direct piece add) ya Barcode scan karein (available S/N list popup khulega)!
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed py-2 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#h2">
+                Live camera ya top Google banner ka fix?
+              </button>
+            </h2>
+            <div id="h2" class="accordion-collapse collapse" data-bs-parent="#helpAcc">
+              <div class="accordion-body small py-2">
+                Google Apps Script URL par browser live camera rok sakta hai aur top banner dikhata hai. Is <code>index.html</code> ko <strong>Netlify Drop</strong> ya <strong>GitHub Pages</strong> par host karne se live camera directly khulta hai aur top Google banner nahi aata.
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed py-2 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#h3">
+                Print button blank aa raha hai?
+              </button>
+            </h2>
+            <div id="h3" class="accordion-collapse collapse" data-bs-parent="#helpAcc">
+              <div class="accordion-body small py-2">
+                Browser address bar me <strong>Pop-ups Allow</strong> karein. Fallback ke liye Receipt popup me <strong>Save</strong> dabakar HTML bill download karein aur Chrome se Print/PDF kar lein.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Standalone HTTPS hosting (Netlify Drop / GitHub Pages / Cloudflare Pages) ke liye:
+// Apna Apps Script Web App '/exec' URL neeche quotes ke andar paste kar dein.
+// Khali chhodne par pehli baar app open karne par URL paste karne ka screen aayega.
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby5NNLiTUEHLYOzwhpPAD_QponkU-CjUOUhfsoz7wtHqLK92jZxhlaaqOJmtmeHiFEe/exec';
+
+const IS_GAS_HOST = (typeof google !== 'undefined' && google.script && google.script.run);
+
+const DEFAULT_CATEGORIES = [
+  'Home Appliances', 'TV & Audio', 'Mobile & Accessories', 'Laptop & Desktop',
+  'Computer Parts', 'PC Accessories', 'Printer & Toner', 'Networking / CCTV'
+];
+
+const APP = {
+  auth: { staffName: '', pin: '' },
+  role: 'STAFF',
+  loggedIn: false,
+  sessionRemember: true,
+  activeTab: 'dash',
+  meta: {
+    shopName: 'Shop Stock & Sale Manager',
+    shopAddress: '',
+    shopPhone: '',
+    shopGstin: '',
+    defaultPrintSize: '58mm',
+    defaultTaxMode: 'INCL',
+    whatsappLink: '',
+    developerName: 'Suhil Kumar (ApnaSuhil Digital Point)',
+    copyrightText: '© 2026 ApnaSuhil Digital Point. All Rights Reserved.',
+    supportWhatsapp: '',
+    supportPhone: '',
+    supportEmail: '',
+    supportNote: ''
+  },
+  staffNames: [],
+  products: [],
+  lowStock: [],
+  recentBills: [],
+  histBills: [],
+  histIn: [],
+  adminStaff: [],
+  searchMatches: [],
+  inModelMatches: [],
+  queuedSns: [],
+  alertMessage: '',
+  lastSaleAlertMsg: '',
+  currentReceipt: null,
+  cart: [],
+  histLoaded: false,
+  // Finder state
+  finderData: null,
+  finderFilter: 'all',
+  // Picker state
+  pickerProduct: null,
+  pickerSerials: [],
+  pickerSelected: {},
+  pickerReturnOpen: false,
+  // Viewer state
+  viewerProduct: null,
+  viewerSerials: [],
+  // Live scanner state
+  scanTarget: 'sale',
+  qrInstance: null,
+  qrRunning: false,
+  qrStarting: false,
+  scanToken: 0,
+  scanHandled: false,
+  lastScanText: '',
+  lastScanAt: 0,
+  scanSessionCount: 0,
+  availableCameras: [],
+  activeCamIndex: 0,
+  activeCamId: null,
+  torchOn: false
+};
+
+const STORAGE_KEYS = {
+  API_URL: 'apnasuhil_shop_api_url_v1',
+  SESSION: 'apnasuhil_shop_session_v1',
+  TAB: 'apnasuhil_shop_tab_v1',
+  CART: 'apnasuhil_shop_cart_v1'
+};
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+let scannerModal, serialPickerModal, serialViewerModal, editProductModal, waModal, receiptModal, supportModal;
+
+// ---------- GENERAL UTILITIES ----------
+function localTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function round2(n) {
+  const v = Number(n);
+  return isNaN(v) ? 0 : Math.round(v * 100) / 100;
+}
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function isTouchDevice() {
+  return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+}
+function showLoader(txt) {
+  document.getElementById('loaderText').textContent = txt || 'Please wait...';
+  document.getElementById('loader').style.display = 'flex';
+}
+function hideLoader() {
+  document.getElementById('loader').style.display = 'none';
+}
+function toast(msg, type) {
+  const cls = type === 'danger' ? 'alert-danger' : (type === 'warning' ? 'alert-warning' : 'alert-success');
+  const box = document.getElementById('toastBox');
+  box.innerHTML = '<div class="alert ' + cls + ' alert-dismissible fade show py-2 shadow-sm small">' +
+    esc(msg) + '<button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button></div>';
+  setTimeout(() => { if (box.firstChild) box.innerHTML = ''; }, 5500);
+}
+function beep() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = 1100;
+    osc.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, 100);
+  } catch (e) {}
+}
+function vibrateOk_() {
+  try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
+}
+
+// ---------- STORAGE HELPERS ----------
+function isStorageAvailable_(kind) {
+  try {
+    const st = window[kind];
+    if (!st) return false;
+    const k = '__apnasuhil_test__';
+    st.setItem(k, '1');
+    st.removeItem(k);
+    return true;
+  } catch (e) { return false; }
+}
+function safeGetItem_(kind, key) {
+  try { return window[kind] ? window[kind].getItem(key) : null; } catch (e) { return null; }
+}
+function safeSetItem_(kind, key, val) {
+  try { if (window[kind]) { window[kind].setItem(key, val); return true; } } catch (e) {}
+  return false;
+}
+function safeRemoveItem_(kind, key) {
+  try { if (window[kind]) window[kind].removeItem(key); } catch (e) {}
+}
+
+// ---------- BACKEND TRANSPORT (APPS SCRIPT + STANDALONE HTTPS API) ----------
+function getActiveApiUrl_() {
+  const def = String(DEFAULT_API_URL || '').trim();
+  if (def) return def;
+  return String(safeGetItem_('localStorage', STORAGE_KEYS.API_URL) || '').trim();
+}
+
+function invokeBackend_(fnName, args, onOk, onErr) {
+  if (IS_GAS_HOST) {
+    const runner = google.script.run
+      .withSuccessHandler(res => { if (onOk) onOk(res); })
+      .withFailureHandler(err => { if (onErr) onErr(err); });
+    runner[fnName].apply(runner, args || []);
+    return;
+  }
+
+  const url = getActiveApiUrl_();
+  if (!url) {
+    if (onErr) onErr(new Error('Google Sheet Server URL set nahi hai.'));
+    return;
+  }
+
+  fetch(url, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: fnName, args: args || [] })
+  })
+  .then(resp => resp.text().then(txt => ({ ok: resp.ok, status: resp.status, txt: txt })))
+  .then(r => {
+    let data = null;
+    try { data = JSON.parse(r.txt); }
+    catch (e) {
+      throw new Error('Server se valid JSON nahi mila (HTTP ' + r.status + '). Deploy me "Who has access: Anyone" aur "/exec" URL check karein.');
+    }
+    if (onOk) onOk(data);
+  })
+  .catch(err => { if (onErr) onErr(err); });
+}
+
+function callServer(fnName, args, onOk, loaderText) {
+  showLoader(loaderText || 'Sync ho raha hai...');
+  invokeBackend_(
+    fnName, args,
+    res => { hideLoader(); if (onOk) onOk(res); },
+    err => {
+      hideLoader();
+      toast('Server error: ' + (err && err.message ? err.message : 'Internet ya Server URL check karein.'), 'danger');
+    }
+  );
+}
+
+function connectStandaloneApi() {
+  const inputEl = document.getElementById('apiUrlInput');
+  const errEl = document.getElementById('apiSetupErr');
+  errEl.classList.add('d-none');
+  const url = (inputEl.value || '').trim();
+  if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(url)) {
+    errEl.textContent = 'Sahi Apps Script Web App URL paste karein (https://script.google.com/macros/s/.../exec).';
+    errEl.classList.remove('d-none');
+    return;
+  }
+  const cleanUrl = url.split('?')[0];
+  safeSetItem_('localStorage', STORAGE_KEYS.API_URL, cleanUrl);
+  showLoader('Google Sheet se connect ho raha hai...');
+  invokeBackend_(
+    'getInitialConfig', [],
+    cfg => {
+      hideLoader();
+      if (!cfg || !cfg.meta) {
+        safeRemoveItem_('localStorage', STORAGE_KEYS.API_URL);
+        errEl.textContent = 'Connection verify nahi hua. Code-v4.js deploy hua hai ya nahi check karein.';
+        errEl.classList.remove('d-none');
+        return;
+      }
+      document.getElementById('apiSetupScreen').classList.add('d-none');
+      document.getElementById('loginScreen').classList.remove('d-none');
+      applyInitialConfig_(cfg, '');
+      toast('Google Sheet connect ho gaya!', 'success');
+    },
+    err => {
+      hideLoader();
+      safeRemoveItem_('localStorage', STORAGE_KEYS.API_URL);
+      errEl.textContent = 'Connect fail: ' + (err && err.message ? err.message : 'Internet ya Deploy access check karein.');
+      errEl.classList.remove('d-none');
+    }
+  );
+}
+
+function resetStandaloneApiUrl() {
+  if (!confirm('Kya aap Google Sheet Server URL badalna chahte hain?')) return;
+  supportModal.hide();
+  clearSavedSession_();
+  safeRemoveItem_('localStorage', STORAGE_KEYS.API_URL);
+  APP.loggedIn = false;
+  document.getElementById('mainApp').classList.add('d-none');
+  document.getElementById('loginScreen').classList.add('d-none');
+  document.getElementById('apiUrlInput').value = '';
+  document.getElementById('apiSetupScreen').classList.remove('d-none');
+}
+
+function applyMeta(meta) {
+  if (!meta) return;
+  APP.meta = Object.assign({}, APP.meta, meta);
+  document.getElementById('loginShopName').textContent = APP.meta.shopName;
+  document.getElementById('topShopName').textContent = APP.meta.shopName;
+  document.getElementById('loginFooterDev').textContent = APP.meta.developerName;
+  document.getElementById('loginFooterCopy').textContent = APP.meta.copyrightText;
+  document.getElementById('footerDev').textContent = APP.meta.developerName;
+  document.getElementById('footerCopy').textContent = APP.meta.copyrightText;
+  document.getElementById('receiptPrintSize').value = APP.meta.defaultPrintSize || '58mm';
+  const tmEl = document.getElementById('saleTaxMode');
+  if (tmEl && !APP.cart.length) tmEl.value = APP.meta.defaultTaxMode || 'INCL';
+}
+
+// ---------- BOOTSTRAP ----------
+document.addEventListener('DOMContentLoaded', () => {
+  scannerModal = new bootstrap.Modal(document.getElementById('scannerModal'));
+  serialPickerModal = new bootstrap.Modal(document.getElementById('serialPickerModal'));
+  serialViewerModal = new bootstrap.Modal(document.getElementById('serialViewerModal'));
+  editProductModal = new bootstrap.Modal(document.getElementById('editProductModal'));
+  waModal = new bootstrap.Modal(document.getElementById('waModal'));
+  receiptModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+  supportModal = new bootstrap.Modal(document.getElementById('supportModal'));
+
+  const scEl = document.getElementById('scannerModal');
+  scEl.addEventListener('shown.bs.modal', () => startLiveCamera(false));
+  scEl.addEventListener('hidden.bs.modal', () => {
+    APP.scanToken++;
+    const reopenPicker = APP.pickerReturnOpen;
+    APP.pickerReturnOpen = false;
+    stopScanner().finally(() => {
+      if (reopenPicker) {
+        serialPickerModal.show();
+      }
+    });
+  });
+
+  const today = localTodayStr();
+  document.getElementById('inDate').value = today;
+  document.getElementById('saleDate').value = today;
+  document.getElementById('histFrom').value = today;
+  document.getElementById('histTo').value = today;
+
+  // Enter-key scanner listeners
+  document.getElementById('inBarcode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); lookupForStockIn('Barcode'); }
+  });
+  document.getElementById('inSnEntryInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addQueuedSnFromInput(); }
+  });
+  document.getElementById('saleBarcode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); lookupForSale('Barcode'); }
+  });
+  document.getElementById('finderInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); runMultiFinder(); }
+  });
+  document.getElementById('pickerSearch').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); selectExactPickerSerial(e.target.value); }
+  });
+  document.getElementById('loginPin').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#saleSearch') && !e.target.closest('#saleSearchResults')) {
+      document.getElementById('saleSearchResults').classList.add('d-none');
+    }
+    if (!e.target.closest('#inModelSearch') && !e.target.closest('#inModelResults')) {
+      document.getElementById('inModelResults').classList.add('d-none');
+    }
+  });
+
+  renderCart();
+
+  if (!isStorageAvailable_('localStorage') && !isStorageAvailable_('sessionStorage')) {
+    const w = document.getElementById('storageWarn');
+    w.textContent = 'Is browser/private mode me storage blocked hai — refresh par login yaad nahi reh payega. Normal Chrome me kholein.';
+    w.classList.remove('d-none');
+  }
+
+  if (!IS_GAS_HOST) {
+    const rb = document.getElementById('btnResetApiUrl');
+    if (rb && !String(DEFAULT_API_URL || '').trim()) rb.classList.remove('d-none');
+    if (!getActiveApiUrl_()) {
+      document.getElementById('loginScreen').classList.add('d-none');
+      document.getElementById('apiSetupScreen').classList.remove('d-none');
+      return;
+    }
+  }
+
+  const saved = loadSavedSession_();
+  if (saved) {
+    document.getElementById('loginScreen').classList.add('d-none');
+    loadInitialConfigSilent_(saved.staffName);
+    restoreSavedSession_(saved);
+  } else {
+    callServer('getInitialConfig', [], cfg => applyInitialConfig_(cfg, ''), 'App load ho raha hai...');
+  }
+});
+
+// ---------- SESSION PERSISTENCE ----------
+function saveSession_(staffName, pin, remember) {
+  const payload = JSON.stringify({
+    staffName: String(staffName || '').trim(),
+    pin: String(pin || '').trim(),
+    remember: !!remember,
+    savedAt: Date.now()
+  });
+  safeRemoveItem_('localStorage', STORAGE_KEYS.SESSION);
+  safeRemoveItem_('sessionStorage', STORAGE_KEYS.SESSION);
+  if (remember) {
+    if (!safeSetItem_('localStorage', STORAGE_KEYS.SESSION, payload)) {
+      safeSetItem_('sessionStorage', STORAGE_KEYS.SESSION, payload);
+    }
+  } else {
+    safeSetItem_('sessionStorage', STORAGE_KEYS.SESSION, payload);
+  }
+}
+function loadSavedSession_() {
+  const raw = safeGetItem_('localStorage', STORAGE_KEYS.SESSION) || safeGetItem_('sessionStorage', STORAGE_KEYS.SESSION);
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw);
+    if (!data || !data.staffName || !data.pin) return null;
+    if (data.remember && data.savedAt && (Date.now() - Number(data.savedAt)) > SESSION_MAX_AGE_MS) {
+      clearSavedSession_();
+      return null;
+    }
+    return { staffName: String(data.staffName), pin: String(data.pin), remember: !!data.remember };
+  } catch (e) { return null; }
+}
+function clearSavedSession_() {
+  safeRemoveItem_('localStorage', STORAGE_KEYS.SESSION);
+  safeRemoveItem_('sessionStorage', STORAGE_KEYS.SESSION);
+  safeRemoveItem_('localStorage', STORAGE_KEYS.TAB);
+  safeRemoveItem_('sessionStorage', STORAGE_KEYS.TAB);
+  clearCartDraft_();
+}
+function saveActiveTab_(tabName) {
+  if (!APP.loggedIn) return;
+  const allowed = ['dash', 'finder', 'in', 'sale', 'stock', 'history', 'admin'];
+  if (allowed.indexOf(tabName) === -1) return;
+  if (APP.sessionRemember) safeSetItem_('localStorage', STORAGE_KEYS.TAB, tabName);
+  safeSetItem_('sessionStorage', STORAGE_KEYS.TAB, tabName);
+}
+function loadSavedTab_(role) {
+  const t = safeGetItem_('sessionStorage', STORAGE_KEYS.TAB) || safeGetItem_('localStorage', STORAGE_KEYS.TAB) || 'dash';
+  const allowed = role === 'OWNER'
+    ? ['dash', 'finder', 'in', 'sale', 'stock', 'history', 'admin']
+    : ['dash', 'finder', 'in', 'sale', 'stock', 'history'];
+  return allowed.indexOf(t) >= 0 ? t : 'dash';
+}
+function saveCartDraft_() {
+  if (!APP.loggedIn || !APP.auth.staffName) return;
+  if (!APP.cart || !APP.cart.length) { clearCartDraft_(); return; }
+  const payload = JSON.stringify({ staffName: APP.auth.staffName, items: APP.cart });
+  if (APP.sessionRemember) safeSetItem_('localStorage', STORAGE_KEYS.CART, payload);
+  else safeRemoveItem_('localStorage', STORAGE_KEYS.CART);
+  safeSetItem_('sessionStorage', STORAGE_KEYS.CART, payload);
+}
+function loadCartDraft_(staffName) {
+  const raw = safeGetItem_('sessionStorage', STORAGE_KEYS.CART) || safeGetItem_('localStorage', STORAGE_KEYS.CART);
+  if (!raw) return [];
+  try {
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.items)) return [];
+    if (String(d.staffName || '').toLowerCase() !== String(staffName || '').toLowerCase()) return [];
+    return d.items.filter(it => it && it.barcode && Number(it.qty) > 0);
+  } catch (e) { return []; }
+}
+function clearCartDraft_() {
+  safeRemoveItem_('localStorage', STORAGE_KEYS.CART);
+  safeRemoveItem_('sessionStorage', STORAGE_KEYS.CART);
+}
+
+function applyInitialConfig_(cfg, preferStaff) {
+  if (!cfg) return;
+  applyMeta(cfg.meta);
+  const sel = document.getElementById('loginStaff');
+  const list = cfg.staffList || [];
+  sel.innerHTML = list.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  if (preferStaff) {
+    const match = list.find(s => s.toLowerCase() === preferStaff.toLowerCase());
+    if (match) sel.value = match;
+  }
+}
+function loadInitialConfigSilent_(preferStaff) {
+  invokeBackend_('getInitialConfig', [], cfg => applyInitialConfig_(cfg, preferStaff), () => {});
+}
+
+function enterLoggedInApp_(res, pin, remember, targetTab) {
+  APP.auth = { staffName: res.staffName, pin: pin };
+  APP.role = res.role;
+  APP.loggedIn = true;
+  APP.sessionRemember = !!remember;
+  APP.histLoaded = false;
+  applyMeta(res.meta);
+  saveSession_(res.staffName, pin, remember);
+  APP.cart = loadCartDraft_(res.staffName);
+
+  document.getElementById('topStaff').textContent = res.staffName;
+  document.getElementById('topRole').textContent = res.role;
+  document.getElementById('adminNavBtn').classList.toggle('d-none', res.role !== 'OWNER');
+  document.querySelectorAll('.owner-only-col').forEach(el => el.classList.toggle('d-none', res.role !== 'OWNER'));
+
+  document.getElementById('loginErr').classList.add('d-none');
+  document.getElementById('retrySessionWrap').classList.add('d-none');
+  document.getElementById('loginScreen').classList.add('d-none');
+  document.getElementById('mainApp').classList.remove('d-none');
+
+  document.getElementById('saleTaxMode').value = APP.meta.defaultTaxMode || 'INCL';
+  renderCart();
+  switchTab(targetTab || 'dash');
+  refreshAll();
+}
+
+function restoreSavedSession_(saved) {
+  showLoader('Session restore ho raha hai...');
+  invokeBackend_(
+    'verifyPin', [saved.staffName, saved.pin],
+    res => {
+      hideLoader();
+      if (!res || !res.ok) {
+        clearSavedSession_();
+        const errEl = document.getElementById('loginErr');
+        errEl.textContent = (res && res.error) ? (res.error + ' Dubara login karein.') : 'Session khatam ho gaya — dubara login karein.';
+        errEl.classList.remove('d-none');
+        document.getElementById('mainApp').classList.add('d-none');
+        document.getElementById('loginScreen').classList.remove('d-none');
+        return;
+      }
+      enterLoggedInApp_(res, saved.pin, saved.remember, loadSavedTab_(res.role));
+    },
+    () => {
+      hideLoader();
+      document.getElementById('loginScreen').classList.remove('d-none');
+      document.getElementById('retrySessionMsg').textContent = 'Internet ya server slow hai — "' + saved.staffName + '" ka login save hai.';
+      document.getElementById('retrySessionWrap').classList.remove('d-none');
+    }
+  );
+}
+
+function retrySavedSession() {
+  const saved = loadSavedSession_();
+  if (!saved) { document.getElementById('retrySessionWrap').classList.add('d-none'); return; }
+  document.getElementById('loginScreen').classList.add('d-none');
+  document.getElementById('retrySessionWrap').classList.add('d-none');
+  restoreSavedSession_(saved);
+}
+
+function doLogin() {
+  const staff = document.getElementById('loginStaff').value;
+  const pin = document.getElementById('loginPin').value.trim();
+  const remember = document.getElementById('rememberLogin').checked;
+  const errEl = document.getElementById('loginErr');
+  errEl.classList.add('d-none');
+  if (!pin) { errEl.textContent = 'PIN daalein.'; errEl.classList.remove('d-none'); return; }
+  callServer('verifyPin', [staff, pin], res => {
+    if (!res || !res.ok) {
+      errEl.textContent = (res && res.error) ? res.error : 'Login fail ho gaya.';
+      errEl.classList.remove('d-none');
+      return;
+    }
+    enterLoggedInApp_(res, pin, remember, 'dash');
+  }, 'Login verify ho raha hai...');
+}
+
+function doLogout() {
+  clearSavedSession_();
+  APP.auth = { staffName: '', pin: '' };
+  APP.role = 'STAFF';
+  APP.loggedIn = false;
+  APP.activeTab = 'dash';
+  APP.cart = [];
+  APP.histLoaded = false;
+  document.getElementById('loginPin').value = '';
+  document.getElementById('loginErr').classList.add('d-none');
+  document.getElementById('retrySessionWrap').classList.add('d-none');
+  document.getElementById('mainApp').classList.add('d-none');
+  document.getElementById('loginScreen').classList.remove('d-none');
+  renderCart();
+  callServer('getInitialConfig', [], cfg => applyInitialConfig_(cfg, ''), 'Refreshing...');
+}
+
+function switchTab(name) {
+  APP.activeTab = name;
+  saveActiveTab_(name);
+  ['dash', 'finder', 'in', 'sale', 'stock', 'history', 'admin'].forEach(t => {
+    const panel = document.getElementById('tab-' + t);
+    if (panel) panel.classList.toggle('d-none', t !== name);
+    const deskBtn = document.getElementById('tab-' + t + '-btn');
+    if (deskBtn) deskBtn.classList.toggle('active', t === name);
+    const mobBtn = document.getElementById('mob-' + t + '-btn');
+    if (mobBtn) mobBtn.classList.toggle('active', t === name);
+  });
+  if (name === 'finder' && !isTouchDevice()) setTimeout(() => document.getElementById('finderInput').focus(), 100);
+  if (name === 'in' && !isTouchDevice()) setTimeout(() => document.getElementById('inBarcode').focus(), 100);
+  if (name === 'sale' && !isTouchDevice()) setTimeout(() => document.getElementById('saleBarcode').focus(), 100);
+  if (name === 'history' && !APP.histLoaded) loadHistory();
+  if (name === 'admin') loadAdminPanel();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---------- DASHBOARD REFRESH ----------
+function refreshAll() {
+  callServer('getDashboardData', [APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Data load error', 'danger'); return; }
+    applyMeta(res.meta);
+    APP.products = res.products || [];
+    APP.lowStock = res.lowStock || [];
+    APP.recentBills = res.recentBills || [];
+    APP.alertMessage = res.alertMessage || '';
+    APP.staffNames = res.staffNames || [];
+
+    document.getElementById('statTodaySales').textContent = '₹' + res.stats.todaySales;
+    document.getElementById('statTodayBills').textContent = res.stats.todayBills;
+    document.getElementById('statSkus').textContent = res.stats.totalSkus;
+    document.getElementById('statUnits').textContent = res.stats.totalUnits;
+    document.getElementById('statSerials').textContent = res.stats.totalSerialInStock || 0;
+    document.getElementById('statValue').textContent = '₹' + res.stats.stockValue;
+    document.getElementById('statLow').textContent = res.stats.lowStockCount;
+
+    const profitEl = document.getElementById('statProfitWrap');
+    if (res.stats.todayProfit !== null && res.stats.todayProfit !== undefined) {
+      profitEl.textContent = 'Aaj profit: ₹' + res.stats.todayProfit;
+    } else {
+      profitEl.textContent = 'Purchase cost';
+    }
+
+    const alertCard = document.getElementById('dashAlertCard');
+    if (APP.lowStock.length > 0) {
+      alertCard.classList.remove('d-none');
+      document.getElementById('dashAlertCount').textContent = APP.lowStock.length;
+    } else {
+      alertCard.classList.add('d-none');
+    }
+
+    const strip = document.getElementById('dashStaffStrip');
+    if (!res.todayByStaff || !res.todayByStaff.length) {
+      strip.innerHTML = '<span class="small text-muted">Aaj abhi koi sale entry nahi hui hai.</span>';
+    } else {
+      strip.innerHTML = res.todayByStaff.map(s =>
+        '<div class="border rounded-3 px-3 py-2 bg-light small"><strong>' + esc(s.staff) +
+        '</strong>: ' + s.bills + ' bill • <span class="text-success fw-bold">₹' + s.total + '</span></div>'
+      ).join('');
+    }
+
+    // Staff dropdown in History
+    const histSel = document.getElementById('histStaff');
+    const prevStaff = histSel.value;
+    histSel.innerHTML = '<option value="ALL">All Staff Users</option>' +
+      APP.staffNames.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+    if (prevStaff) histSel.value = prevStaff;
+
+    // Populate Category filter in Stock List
+    const catSet = {};
+    DEFAULT_CATEGORIES.forEach(c => { catSet[c] = true; });
+    APP.products.forEach(p => { if (p.category) catSet[p.category] = true; });
+    const catSel = document.getElementById('stockCatFilter');
+    const prevCat = catSel.value;
+    catSel.innerHTML = '<option value="ALL">All Categories</option>' +
+      Object.keys(catSet).sort().map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+    if (prevCat && (prevCat === 'ALL' || catSet[prevCat])) catSel.value = prevCat;
+
+    // Recent Bills
+    const rb = document.getElementById('recentSalesBody');
+    if (!APP.recentBills.length) {
+      rb.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Abhi koi bill nahi hai</td></tr>';
+    } else {
+      rb.innerHTML = APP.recentBills.map((b, idx) =>
+        '<tr>' +
+          '<td class="small fw-semibold">' + esc(b.billNo) + '</td>' +
+          '<td class="small">' + esc(b.saleDate) + '</td>' +
+          '<td>' + esc(b.customerName) + '</td>' +
+          '<td class="fw-semibold">₹' + b.grandTotal + '</td>' +
+          '<td class="small">' + esc(b.staffName) + '</td>' +
+          '<td><button class="btn btn-sm btn-outline-primary" onclick="openRecentBill(' + idx + ')">🖨/↗</button></td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    // Align draft cart stock safely
+    if (APP.cart && APP.cart.length) {
+      let changed = false;
+      APP.cart = APP.cart.filter(c => {
+        const p = APP.products.find(x => x.barcode.toLowerCase() === String(c.barcode).toLowerCase());
+        if (!p || p.stock <= 0) { changed = true; return false; }
+        c.maxStock = p.stock;
+        if (c.qty > p.stock) { c.qty = p.stock; changed = true; }
+        return true;
+      });
+      renderCart();
+      if (changed) toast('Kuch cart items ka stock badal gaya tha — Bill cart update ho gaya hai.', 'warning');
+    }
+
+    renderStockTable();
+  }, 'Dashboard sync ho raha hai...');
+}
+
+// ---------- MULTI-FINDER ----------
+function runMultiFinder(forcedQuery) {
+  const q = forcedQuery !== undefined ? String(forcedQuery).trim() : document.getElementById('finderInput').value.trim();
+  if (forcedQuery !== undefined) document.getElementById('finderInput').value = q;
+  if (!q) { toast('Barcode, IMEI, Model, Color ya Customer search daalein.', 'warning'); return; }
+
+  callServer('multiFind', [q, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Search error', 'danger'); return; }
+    APP.finderData = res;
+    APP.finderFilter = 'all';
+    renderMultiFinderResults();
+  }, 'Sabhi linked records search ho rahe hain...');
+}
+
+function clearMultiFinder() {
+  document.getElementById('finderInput').value = '';
+  APP.finderData = null;
+  document.getElementById('finderFilterBar').classList.add('d-none');
+  document.getElementById('finderResults').classList.add('d-none');
+  document.getElementById('finderEmpty').classList.remove('d-none');
+}
+
+function setFinderFilter(f) {
+  APP.finderFilter = f;
+  renderMultiFinderResults();
+}
+
+function renderMultiFinderResults() {
+  const d = APP.finderData;
+  if (!d) return;
+  const pCount = (d.products || []).length;
+  const sCount = (d.serials || []).length;
+  const bCount = (d.bills || []).length;
+
+  document.getElementById('ffCnt-products').textContent = pCount;
+  document.getElementById('ffCnt-serials').textContent = sCount;
+  document.getElementById('ffCnt-bills').textContent = bCount;
+  document.getElementById('finderFilterBar').classList.remove('d-none');
+  document.getElementById('finderEmpty').classList.add('d-none');
+  document.getElementById('finderResults').classList.remove('d-none');
+
+  ['all', 'products', 'serials', 'bills'].forEach(k => {
+    const btn = document.getElementById('ffBtn-' + k);
+    btn.className = 'btn btn-sm ' + (APP.finderFilter === k ? 'btn-dark' : (k === 'products' ? 'btn-outline-primary' : k === 'serials' ? 'btn-outline-success' : k === 'bills' ? 'btn-outline-warning text-dark' : 'btn-outline-dark'));
+  });
+
+  if (!pCount && !sCount && !bCount) {
+    document.getElementById('finderProductsSec').classList.add('d-none');
+    document.getElementById('finderSerialsSec').classList.add('d-none');
+    document.getElementById('finderBillsSec').classList.add('d-none');
+    document.getElementById('finderResults').classList.add('d-none');
+    document.getElementById('finderEmpty').classList.remove('d-none');
+    document.getElementById('finderEmpty').innerHTML = '<div class="fs-2 mb-1">😕</div><div class="fw-semibold">"' + esc(d.query) + '" se koi record nahi mila.</div>';
+    return;
+  }
+
+  // Products
+  const showP = pCount > 0 && (APP.finderFilter === 'all' || APP.finderFilter === 'products');
+  document.getElementById('finderProductsSec').classList.toggle('d-none', !showP);
+  if (showP) {
+    document.getElementById('finderProductsList').innerHTML = d.products.map((p, idx) =>
+      '<div class="col-12 col-md-6">' +
+        '<div class="finder-card h-100">' +
+          '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+            '<div>' +
+              '<div class="fw-bold">' + esc(p.name) + '</div>' +
+              '<div class="small text-muted">' +
+                (p.model ? 'Model: ' + esc(p.model) + ' • ' : '') +
+                (p.color ? '<span class="badge bg-info text-dark fw-normal">' + esc(p.color) + '</span> ' : '') +
+                (p.category ? esc(p.category) : '') +
+              '</div>' +
+            '</div>' +
+            '<span class="badge badge-' + esc(p.status) + '">' + esc(p.status) + ': ' + p.stock + ' ' + esc(p.unit) + '</span>' +
+          '</div>' +
+          '<div class="small mb-2">' +
+            'Code: <code>' + esc(p.barcode) + '</code>' +
+            (p.hsn ? ' | HSN: ' + esc(p.hsn) : '') +
+            ' | GST: ' + (p.gstPercent || 0) + '%' +
+            '<br>Pur: ₹' + p.purchaseRate + ' | <strong class="text-success">Sale: ₹' + p.saleRate + '</strong>' +
+            (p.trackSN === 'YES' || p.inStockSerials > 0 ? ' | <span class="badge badge-sn">IN_STOCK S/N: ' + p.inStockSerials + '</span>' : '') +
+          '</div>' +
+          '<div class="d-flex flex-wrap gap-1">' +
+            '<button class="btn btn-xs btn-primary" onclick="finderAddProductToSale(\'' + escJs(p.barcode) + '\')">+ Sale Bill</button>' +
+            '<button class="btn btn-xs btn-success" onclick="finderGoStockIn(\'' + escJs(p.barcode) + '\')">+ Stock IN</button>' +
+            '<button class="btn btn-xs btn-purple" onclick="openSerialViewer(\'' + escJs(p.barcode) + '\')">S/N List</button>' +
+            (APP.role === 'OWNER' ? '<button class="btn btn-xs btn-warning" onclick="openEditProduct(\'' + escJs(p.barcode) + '\')">Edit</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  // Serials / IMEIs
+  const showS = sCount > 0 && (APP.finderFilter === 'all' || APP.finderFilter === 'serials');
+  document.getElementById('finderSerialsSec').classList.toggle('d-none', !showS);
+  if (showS) {
+    document.getElementById('finderSerialsList').innerHTML = d.serials.map(s =>
+      '<div class="col-12 col-md-6">' +
+        '<div class="finder-card h-100 border-start border-4 ' + (s.status === 'IN_STOCK' ? 'border-success' : 'border-danger') + '">' +
+          '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+            '<div>' +
+              '<div class="fw-bold font-monospace">' + esc(s.serial) + '</div>' +
+              '<div class="small fw-semibold">' + esc(s.name) +
+                (s.model ? ' • ' + esc(s.model) : '') +
+                (s.color ? ' <span class="badge bg-info text-dark fw-normal">' + esc(s.color) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<span class="badge badge-' + esc(s.status) + '">' + esc(s.status) + '</span>' +
+          '</div>' +
+          '<div class="small text-muted mb-2">' +
+            'Model Code: <code>' + esc(s.barcode) + '</code> | GST: ' + (s.gstPercent || 0) + '% | Sale Rate: ₹' + s.saleRate +
+            '<br>Batch: ' + esc(s.batchEntryId || '-') + ' (' + esc(s.purchaseDate || '-') + ')' + (s.supplier ? ' • ' + esc(s.supplier) : '') +
+            (s.status === 'SOLD'
+              ? '<br><span class="text-danger fw-semibold">Sold Bill: ' + esc(s.soldBillNo) + ' (' + esc(s.soldDate) + ') • ' + esc(s.customerName || '-') + (s.customerPhone ? ' (' + esc(s.customerPhone) + ')' : '') + ' • ₹' + s.soldRate + '</span>'
+              : '') +
+          '</div>' +
+          '<div class="d-flex flex-wrap gap-1">' +
+            (s.status === 'IN_STOCK'
+              ? '<button class="btn btn-xs btn-primary" onclick="finderAddSerialToSale(\'' + escJs(s.serial) + '\')">+ Bill me Add</button>'
+              : (s.soldBillNo ? '<button class="btn btn-xs btn-outline-dark" onclick="finderReprintBill(\'' + escJs(s.soldBillNo) + '\')">🖨 Reprint Bill</button>' : '')) +
+            '<button class="btn btn-xs btn-outline-primary" onclick="openSerialViewer(\'' + escJs(s.barcode) + '\')">All Model S/N</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  // Bills
+  const showB = bCount > 0 && (APP.finderFilter === 'all' || APP.finderFilter === 'bills');
+  document.getElementById('finderBillsSec').classList.toggle('d-none', !showB);
+  if (showB) {
+    document.getElementById('finderBillsBody').innerHTML = d.bills.map((b, i) =>
+      '<tr>' +
+        '<td class="small fw-semibold">' + esc(b.billNo) + '</td>' +
+        '<td class="small">' + esc(b.saleDate) + '</td>' +
+        '<td>' + esc(b.customerName) + (b.customerPhone ? '<br><small class="text-muted">' + esc(b.customerPhone) + '</small>' : '') + '</td>' +
+        '<td class="small">' + b.items.length + ' item(s)</td>' +
+        '<td class="fw-bold">₹' + b.grandTotal + '</td>' +
+        '<td class="small">' + esc(b.staffName) + '</td>' +
+        '<td class="text-nowrap">' +
+          '<button class="btn btn-xs btn-primary me-1" onclick="openReceiptObject(APP.finderData.bills[' + i + '], false)">🖨</button>' +
+          '<button class="btn btn-xs btn-wa" onclick="shareBillWhatsApp(APP.finderData.bills[' + i + '])">↗</button>' +
+        '</td>' +
+      '</tr>'
+    ).join('');
+  }
+}
+
+function escJs(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function finderAddProductToSale(barcode) {
+  switchTab('sale');
+  processSaleCode(barcode, 'Finder', false);
+}
+function finderAddSerialToSale(serial) {
+  switchTab('sale');
+  processSaleCode(serial, 'Finder/SN', false);
+}
+function finderGoStockIn(barcode) {
+  switchTab('in');
+  switchStockSub('in');
+  document.getElementById('inBarcode').value = barcode;
+  lookupForStockIn('Finder');
+}
+function finderReprintBill(billNo) {
+  callServer('multiFind', [billNo, APP.auth], res => {
+    if (res && res.ok && res.bills && res.bills.length) {
+      const hit = res.bills.find(b => b.billNo === billNo) || res.bills[0];
+      openReceiptObject(hit, false);
+    } else {
+      toast('Bill "' + billNo + '" nahi mila.', 'warning');
+    }
+  }, 'Bill dhundha ja raha hai...');
+}
+
+// ---------- STOCK & ITEM SUB-TABS ----------
+function switchStockSub(sub) {
+  const isIn = sub === 'in';
+  document.getElementById('stockSub-in').classList.toggle('d-none', !isIn);
+  document.getElementById('stockSub-create').classList.toggle('d-none', isIn);
+  document.getElementById('stockSubBtn-in').className = 'btn fw-semibold ' + (isIn ? 'btn-success' : 'btn-outline-success');
+  document.getElementById('stockSubBtn-create').className = 'btn fw-semibold ' + (!isIn ? 'btn-primary' : 'btn-outline-primary');
+  const sb = document.getElementById('btnStockTabScan');
+  if (sb) sb.classList.toggle('d-none', !isIn);
+}
+
+// ---------- SERIAL QUEUE FOR STOCK IN ----------
+function toggleInSnPanel() {
+  const on = document.getElementById('inTrackSn').checked;
+  document.getElementById('inSnPanel').classList.toggle('d-none', !on);
+  if (on && !isTouchDevice()) document.getElementById('inSnEntryInput').focus();
+  syncQtyWithQueuedSns_();
+}
+function toggleBulkPaste() {
+  document.getElementById('bulkSnWrap').classList.toggle('d-none');
+}
+function addSingleSnToQueue_(raw, silent) {
+  const parsed = parseScannedCode(raw);
+  const sn = String(parsed.sn || parsed.barcode || raw || '').trim();
+  if (!sn) return false;
+  if (APP.queuedSns.some(x => x.toLowerCase() === sn.toLowerCase())) {
+    if (!silent) toast('IMEI / S/N "' + sn + '" pehle se list me add hai!', 'warning');
+    return false;
+  }
+  APP.queuedSns.push(sn);
+  renderQueuedSns_();
+  return true;
+}
+function addQueuedSnFromInput() {
+  const inp = document.getElementById('inSnEntryInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  const parts = val.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+  let added = 0;
+  parts.forEach(p => { if (addSingleSnToQueue_(p, parts.length > 1)) added++; });
+  if (added > 0) beep();
+  inp.value = '';
+  if (!isTouchDevice()) inp.focus();
+}
+function importBulkSns() {
+  const ta = document.getElementById('bulkSnText');
+  const parts = ta.value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+  let added = 0;
+  parts.forEach(p => { if (addSingleSnToQueue_(p, true)) added++; });
+  ta.value = '';
+  document.getElementById('bulkSnWrap').classList.add('d-none');
+  toast(added + ' unique IMEI/S/N list me add hue!', 'success');
+}
+function removeQueuedSn(idx) {
+  APP.queuedSns.splice(idx, 1);
+  renderQueuedSns_();
+}
+function clearQueuedSns() {
+  APP.queuedSns = [];
+  renderQueuedSns_();
+}
+function syncQtyWithQueuedSns_() {
+  const cnt = APP.queuedSns.length;
+  document.getElementById('inSnCountBadge').textContent = cnt + ' S/N Added';
+  if (cnt > 0) document.getElementById('inQty').value = cnt;
+}
+function renderQueuedSns_() {
+  syncQtyWithQueuedSns_();
+  const box = document.getElementById('inSnChips');
+  if (!APP.queuedSns.length) {
+    box.innerHTML = '<span class="small text-muted">Abhi koi IMEI / Serial Number add nahi hua hai.</span>';
+    return;
+  }
+  box.innerHTML = APP.queuedSns.map((sn, i) =>
+    '<span class="sn-chip">' + (i + 1) + '. ' + esc(sn) + ' <button type="button" onclick="removeQueuedSn(' + i + ')" title="Remove">×</button></span>'
+  ).join('');
+}
+
+// ---------- STOCK IN AUTO-FILL & SUBMIT ----------
+function fillStockInModel_(p, modeLabel, isSerialRedirect) {
+  document.getElementById('inBarcode').value = p.barcode;
+  document.getElementById('inName').value = p.name;
+  document.getElementById('inModel').value = p.model || '';
+  document.getElementById('inColor').value = p.color || '';
+  document.getElementById('inCategory').value = p.category || '';
+  document.getElementById('inHsn').value = p.hsn || '';
+  document.getElementById('inGst').value = String(p.gstPercent !== undefined ? p.gstPercent : 18);
+  document.getElementById('inUnit').value = p.unit || 'PCS';
+  document.getElementById('inPurRate').value = p.purchaseRate;
+  document.getElementById('inSaleRate').value = p.saleRate;
+  document.getElementById('inMin').value = p.minReorder;
+  document.getElementById('inSupplier').value = p.supplier || '';
+  if (modeLabel) document.getElementById('inMode').value = modeLabel;
+
+  const track = p.trackSN === 'YES' || (p.inStockSerials || 0) > 0;
+  document.getElementById('inTrackSn').checked = track;
+  toggleInSnPanel();
+
+  const metaTag = [p.model, p.color].filter(Boolean).join(' / ');
+  const msgEl = document.getElementById('inLookupMsg');
+  if (isSerialRedirect) {
+    msgEl.innerHTML = '<span class="text-warning fw-semibold">⚠ Yeh pehle se save IMEI/S/N tha! Parent Model <strong>' + esc(p.barcode) + '</strong>' + (metaTag ? ' (' + esc(metaTag) + ')' : '') + ' auto-fill ho gaya. Neeche naye pieces ka IMEI scan karein!</span>';
+    if (!isTouchDevice()) document.getElementById('inSnEntryInput').focus();
+  } else {
+    msgEl.innerHTML = '<span class="text-success fw-semibold">✓ Master Record mil gaya!' + (metaTag ? ' [' + esc(metaTag) + ']' : '') + ' Current stock: ' + p.stock + ' ' + esc(p.unit) + ' (IN_STOCK S/N: ' + (p.inStockSerials || 0) + ')</span>';
+    if (!isTouchDevice()) {
+      if (track) document.getElementById('inSnEntryInput').focus();
+      else document.getElementById('inQty').select();
+    }
+  }
+}
+
+function renderInModelResults() {
+  const q = document.getElementById('inModelSearch').value.trim().toLowerCase();
+  const box = document.getElementById('inModelResults');
+  if (!q) { box.classList.add('d-none'); return; }
+  APP.inModelMatches = APP.products.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    (p.model || '').toLowerCase().includes(q) ||
+    (p.color || '').toLowerCase().includes(q) ||
+    p.barcode.toLowerCase().includes(q) ||
+    p.hsn.toLowerCase().includes(q)
+  ).slice(0, 15);
+  if (!APP.inModelMatches.length) {
+    box.innerHTML = '<div class="search-item text-muted">Koi saved model nahi mila</div>';
+    box.classList.remove('d-none');
+    return;
+  }
+  box.innerHTML = APP.inModelMatches.map((p, i) =>
+    '<div class="search-item d-flex justify-content-between" onclick="pickInModel(' + i + ')">' +
+      '<div><strong>' + esc(p.name) + '</strong>' +
+        (p.color ? ' <span class="badge bg-info text-dark fw-normal">' + esc(p.color) + '</span>' : '') +
+        '<br><small class="text-muted">Code: ' + esc(p.barcode) + (p.model ? ' | ' + esc(p.model) : '') + ' | GST:' + (p.gstPercent || 0) + '%</small></div>' +
+      '<div class="text-end"><small class="text-muted">Pur: ₹' + p.purchaseRate + '</small><br><small class="fw-semibold">Stock: ' + p.stock + '</small></div>' +
+    '</div>'
+  ).join('');
+  box.classList.remove('d-none');
+}
+function pickInModel(idx) {
+  const p = APP.inModelMatches[idx];
+  document.getElementById('inModelResults').classList.add('d-none');
+  document.getElementById('inModelSearch').value = '';
+  if (!p) return;
+  beep();
+  fillStockInModel_(p, 'Manual', false);
+}
+
+function lookupForStockIn(mode) {
+  const parsed = parseScannedCode(document.getElementById('inBarcode').value);
+  if (!parsed.barcode) return;
+  document.getElementById('inBarcode').value = parsed.barcode;
+  document.getElementById('inMode').value = mode || 'Manual';
+  if (parsed.name) document.getElementById('inName').value = parsed.name;
+  if (parsed.model) document.getElementById('inModel').value = parsed.model;
+  if (parsed.color) document.getElementById('inColor').value = parsed.color;
+  if (parsed.hsn) document.getElementById('inHsn').value = parsed.hsn;
+  if (parsed.gst) document.getElementById('inGst').value = parsed.gst;
+  if (parsed.saleRate) document.getElementById('inSaleRate').value = parsed.saleRate;
+  if (parsed.sn) {
+    document.getElementById('inTrackSn').checked = true;
+    toggleInSnPanel();
+    addSingleSnToQueue_(parsed.sn, true);
+  }
+
+  const msgEl = document.getElementById('inLookupMsg');
+  msgEl.innerHTML = '<span class="text-primary">Check ho raha hai...</span>';
+
+  callServer('lookupItem', [parsed.barcode, APP.auth], res => {
+    if (res && res.ok && res.found) {
+      beep();
+      fillStockInModel_(res.item, mode || 'Manual', res.matchType === 'SERIAL');
+    } else {
+      msgEl.innerHTML = '<span class="text-warning fw-semibold">Naya model hai — details bhar kar Save karein (Master + Stock dono ban jayenge).</span>';
+      if (!isTouchDevice()) document.getElementById('inName').focus();
+    }
+  }, 'Master Record dhundha ja raha hai...');
+}
+
+function submitStockIn(e) {
+  e.preventDefault();
+  const trackOn = document.getElementById('inTrackSn').checked;
+  // Auto-flush any text typed into the single IMEI input before clicking Save
+  const pendingSn = document.getElementById('inSnEntryInput').value.trim();
+  if (trackOn && pendingSn) {
+    addQueuedSnFromInput();
+  }
+  if (trackOn && APP.queuedSns.length === 0) {
+    toast('IMEI / Serial Tracking ON hai — kam se kam 1 IMEI / S/N scan ya add karein!', 'warning');
+    return;
+  }
+
+  const payload = {
+    barcode: document.getElementById('inBarcode').value.trim(),
+    name: document.getElementById('inName').value.trim(),
+    model: document.getElementById('inModel').value.trim(),
+    color: document.getElementById('inColor').value.trim(),
+    category: document.getElementById('inCategory').value.trim(),
+    purchaseDate: document.getElementById('inDate').value,
+    hsn: document.getElementById('inHsn').value.trim(),
+    gstPercent: document.getElementById('inGst').value,
+    unit: document.getElementById('inUnit').value,
+    purchaseRate: document.getElementById('inPurRate').value,
+    saleRate: document.getElementById('inSaleRate').value,
+    qty: APP.queuedSns.length > 0 ? APP.queuedSns.length : document.getElementById('inQty').value,
+    minReorder: document.getElementById('inMin').value,
+    supplier: document.getElementById('inSupplier').value.trim(),
+    notes: document.getElementById('inNotes').value.trim(),
+    entryMode: document.getElementById('inMode').value,
+    trackSN: trackOn ? 'YES' : 'NO',
+    sns: APP.queuedSns
+  };
+
+  callServer('addStockEntry', [payload, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Stock save error', 'danger'); return; }
+    beep();
+    toast(res.message, 'success');
+    APP.histLoaded = false;
+    resetStockForm();
+    refreshAll();
+  }, 'Stock & Serial_Master save ho rahe hain...');
+}
+
+function resetStockForm() {
+  document.getElementById('stockInForm').reset();
+  document.getElementById('inDate').value = localTodayStr();
+  document.getElementById('inQty').value = 1;
+  document.getElementById('inMin').value = 2;
+  document.getElementById('inGst').value = '18';
+  document.getElementById('inMode').value = 'Manual';
+  document.getElementById('inTrackSn').checked = false;
+  document.getElementById('inSnPanel').classList.add('d-none');
+  document.getElementById('inLookupMsg').innerHTML = '';
+  APP.queuedSns = [];
+  renderQueuedSns_();
+  if (!isTouchDevice()) document.getElementById('inBarcode').focus();
+}
+
+function submitCreateMaster(e) {
+  e.preventDefault();
+  const payload = {
+    barcode: document.getElementById('crBarcode').value.trim(),
+    name: document.getElementById('crName').value.trim(),
+    model: document.getElementById('crModel').value.trim(),
+    color: document.getElementById('crColor').value.trim(),
+    category: document.getElementById('crCategory').value.trim(),
+    hsn: document.getElementById('crHsn').value.trim(),
+    gstPercent: document.getElementById('crGst').value,
+    unit: document.getElementById('crUnit').value,
+    minReorder: document.getElementById('crMin').value,
+    purchaseRate: document.getElementById('crPurRate').value,
+    saleRate: document.getElementById('crSaleRate').value,
+    supplier: document.getElementById('crSupplier').value.trim(),
+    trackSN: document.getElementById('crTrackSn').checked ? 'YES' : 'NO'
+  };
+  callServer('createMasterItem', [payload, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Create error', 'danger'); return; }
+    beep();
+    toast(res.message, 'success');
+    const createdCode = res.barcode;
+    document.getElementById('createItemForm').reset();
+    document.getElementById('crGst').value = '18';
+    document.getElementById('crMin').value = '2';
+    document.getElementById('crTrackSn').checked = true;
+    refreshAll();
+    // Smoothly offer to add stock immediately
+    if (confirm('Master Item ban gaya! Kya abhi is item ka Stock / IMEI enter karna chahte hain?')) {
+      switchStockSub('in');
+      document.getElementById('inBarcode').value = createdCode;
+      lookupForStockIn('Manual');
+    }
+  }, 'Master Item save ho raha hai...');
+}
+
+// ---------- BARCODE / QR PARSER ----------
+function parseScannedCode(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt) return { barcode: '' };
+  try {
+    if (txt.startsWith('{')) {
+      const obj = JSON.parse(txt);
+      return {
+        barcode: obj.barcode || obj.code || obj.sku || '',
+        name: obj.name || '',
+        model: obj.model || '',
+        color: obj.color || obj.variant || '',
+        hsn: obj.hsn || '',
+        gst: obj.gst || obj.gstPercent || '',
+        sn: obj.sn || obj.imei || '',
+        saleRate: obj.saleRate || obj.rate || ''
+      };
+    }
+  } catch (e) {}
+  if (txt.includes('|') && txt.includes(':')) {
+    const out = { barcode: '' };
+    txt.split('|').forEach(part => {
+      const parts = part.split(':');
+      const key = (parts[0] || '').trim().toUpperCase();
+      const val = parts.slice(1).join(':').trim();
+      if (key === 'BAR' || key === 'CODE' || key === 'BARCODE') out.barcode = val;
+      if (key === 'NAME' || key === 'ITEM') out.name = val;
+      if (key === 'MODEL') out.model = val;
+      if (key === 'HSN') out.hsn = val;
+      if (key === 'GST') out.gst = val;
+      if (key === 'SN' || key === 'SERIAL' || key === 'IMEI') out.sn = val;
+      if (key === 'COLOR' || key === 'COLOUR' || key === 'VARIANT') out.color = val;
+      if (key === 'RATE' || key === 'PRICE') out.saleRate = val;
+    });
+    if (out.barcode || out.sn) return out;
+  }
+  return { barcode: txt };
+}
+
+// ---------- SALE BILL (DUAL BARCODE <-> SERIAL PICKER + GST) ----------
+function renderSaleSearchResults() {
+  const q = document.getElementById('saleSearch').value.trim().toLowerCase();
+  const box = document.getElementById('saleSearchResults');
+  if (!q) { box.classList.add('d-none'); return; }
+  APP.searchMatches = APP.products.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    (p.model || '').toLowerCase().includes(q) ||
+    (p.color || '').toLowerCase().includes(q) ||
+    p.barcode.toLowerCase().includes(q) ||
+    p.hsn.toLowerCase().includes(q) ||
+    p.lastSN.toLowerCase().includes(q)
+  ).slice(0, 15);
+
+  if (!APP.searchMatches.length) {
+    box.innerHTML = '<div class="search-item text-muted">Koi item nahi mila</div>';
+    box.classList.remove('d-none');
+    return;
+  }
+  box.innerHTML = APP.searchMatches.map((p, idx) =>
+    '<div class="search-item d-flex justify-content-between" onclick="pickSearchProduct(' + idx + ')">' +
+      '<div><strong>' + esc(p.name) + '</strong>' +
+        (p.color ? ' <span class="badge bg-info text-dark fw-normal">' + esc(p.color) + '</span>' : '') +
+        (p.trackSN === 'YES' || p.inStockSerials > 0 ? ' <span class="badge badge-sn">S/N: ' + (p.inStockSerials || 0) + '</span>' : '') +
+        '<br><small class="text-muted">' + esc(p.barcode) + (p.model ? ' | ' + esc(p.model) : '') + ' | GST:' + (p.gstPercent || 0) + '%</small></div>' +
+      '<div class="text-end"><span class="fw-bold text-success">₹' + p.saleRate + '</span><br><small class="' + (p.stock > 0 ? 'text-muted' : 'text-danger fw-bold') + '">Stock: ' + p.stock + '</small></div>' +
+    '</div>'
+  ).join('');
+  box.classList.remove('d-none');
+}
+function pickSearchProduct(idx) {
+  const p = APP.searchMatches[idx];
+  document.getElementById('saleSearchResults').classList.add('d-none');
+  document.getElementById('saleSearch').value = '';
+  if (!p) return;
+  processSaleCode(p.barcode, 'Manual', false);
+}
+
+function addItemToCart(p, snVal, mode, serialLocked) {
+  if (p.stock <= 0) {
+    toast(p.name + ' OUT OF STOCK hai! Pehle Stock IN karein.', 'danger');
+    return false;
+  }
+  const cleanSn = String(snVal || '').trim();
+  if (cleanSn && APP.cart.some(c => c.sn && c.sn.toLowerCase() === cleanSn.toLowerCase())) {
+    toast('IMEI / S/N "' + cleanSn + '" pehle se bill me add hai!', 'warning');
+    return false;
+  }
+
+  // Check total qty of same barcode in cart doesn't exceed live stock
+  const usedQty = APP.cart
+    .filter(c => c.barcode.toLowerCase() === p.barcode.toLowerCase())
+    .reduce((acc, x) => acc + Number(x.qty || 0), 0);
+  if (usedQty + 1 > p.stock) {
+    toast(p.name + ' ka available stock sirf ' + p.stock + ' ' + p.unit + ' hai!', 'warning');
+    return false;
+  }
+
+  beep();
+  const margMode = document.getElementById('fastScanMode').checked;
+  const existingIdx = APP.cart.findIndex(c => c.barcode.toLowerCase() === p.barcode.toLowerCase() && !c.sn && !cleanSn);
+
+  if (existingIdx >= 0 && !cleanSn && margMode) {
+    APP.cart[existingIdx].qty += 1;
+  } else if (existingIdx >= 0 && !cleanSn && !margMode) {
+    toast(p.name + ' pehle se bill me hai — niche table se Qty badha lein.', 'warning');
+    return false;
+  } else {
+    APP.cart.push({
+      barcode: p.barcode,
+      name: p.name,
+      model: p.model || '',
+      color: p.color || '',
+      hsn: p.hsn || '',
+      gstPercent: Number(p.gstPercent || 0),
+      sn: cleanSn,
+      serialLocked: !!serialLocked || !!cleanSn,
+      qty: 1,
+      maxStock: p.stock,
+      unit: p.unit || 'PCS',
+      saleRate: Number(p.saleRate || 0),
+      entryMode: mode || 'Manual'
+    });
+  }
+  renderCart();
+  if (!isTouchDevice() && !document.getElementById('scannerModal').classList.contains('show')) {
+    document.getElementById('saleBarcode').focus();
+  }
+  return true;
+}
+
+function lookupForSale(mode) {
+  const raw = document.getElementById('saleBarcode').value;
+  document.getElementById('saleBarcode').value = '';
+  processSaleCode(raw, mode || 'Barcode', false);
+}
+
+function processSaleCode(rawText, mode, silentInModal) {
+  const parsed = parseScannedCode(rawText);
+  const codeToLookup = parsed.sn || parsed.barcode;
+  if (!codeToLookup) return;
+
+  const liveMsg = document.getElementById('scanLiveResult');
+  const handleRes = res => {
+    if (!res || !res.ok || !res.found) {
+      const m = 'Code "' + codeToLookup + '" stock / IMEI list me nahi mila!';
+      if (silentInModal && liveMsg) {
+        liveMsg.className = 'alert alert-warning py-1 px-2 small mb-2';
+        liveMsg.textContent = '⚠ ' + m;
+      } else {
+        toast(m, 'warning');
+        if (!isTouchDevice()) document.getElementById('saleBarcode').focus();
+      }
+      return;
+    }
+
+    const p = Object.assign({}, res.item, {
+      color: res.matchedColor || res.item.color || '',
+      model: (res.serialInfo && res.serialInfo.model) ? res.serialInfo.model : (res.item.model || ''),
+      saleRate: (res.serialInfo && res.serialInfo.saleRate > 0) ? res.serialInfo.saleRate : res.item.saleRate
+    });
+
+    // CASE A: User scanned an exact SERIAL / IMEI
+    if (res.matchType === 'SERIAL') {
+      if (res.alreadySold) {
+        const si = res.serialInfo || {};
+        const soldMsg = 'IMEI/S/N "' + res.matchedSN + '" pehle hi Bill ' + (si.soldBillNo || '-') +
+          ' (' + (si.soldDate || '-') + ') ko ' + (si.customerName || 'customer') + ' ke naam bik chuka hai!';
+        if (silentInModal && liveMsg) {
+          liveMsg.className = 'alert alert-danger py-1 px-2 small mb-2';
+          liveMsg.textContent = '✕ ' + soldMsg;
+        } else {
+          toast(soldMsg, 'danger');
+        }
+        return;
+      }
+      if (p.stock <= 0) {
+        const oos = p.name + ' OUT OF STOCK hai!';
+        if (silentInModal && liveMsg) {
+          liveMsg.className = 'alert alert-danger py-1 px-2 small mb-2';
+          liveMsg.textContent = '✕ ' + oos;
+        } else { toast(oos, 'danger'); }
+        return;
+      }
+      const ok = addItemToCart(p, res.matchedSN, mode || 'IMEI', true);
+      if (ok && silentInModal && liveMsg) {
+        liveMsg.className = 'alert alert-success py-1 px-2 small mb-2';
+        liveMsg.textContent = '✓ Piece added: ' + p.name + (p.color ? ' (' + p.color + ')' : '') + ' [' + res.matchedSN + '] — ₹' + p.saleRate;
+      }
+      return;
+    }
+
+    // CASE B: User scanned a MODEL BARCODE (EAN/UPC)
+    const avail = res.availableSerials || [];
+    const needsSerialPicker = (p.trackSN === 'YES' || avail.length > 0);
+    if (needsSerialPicker) {
+      if (p.stock <= 0) {
+        const oos = p.name + ' OUT OF STOCK hai!';
+        if (silentInModal && liveMsg) {
+          liveMsg.className = 'alert alert-danger py-1 px-2 small mb-2';
+          liveMsg.textContent = '✕ ' + oos;
+        } else { toast(oos, 'danger'); }
+        return;
+      }
+      if (silentInModal) {
+        // Close live continuous scanner modal and open Serial Picker cleanly
+        APP.scanToken++;
+        stopScanner().finally(() => {
+          scannerModal.hide();
+          openSerialPicker(p, avail, mode || 'QR/Cam');
+        });
+      } else {
+        openSerialPicker(p, avail, mode || 'Barcode');
+      }
+      return;
+    }
+
+    // CASE C: Regular non-serialized product
+    if (p.stock <= 0) {
+      const oos = p.name + ' OUT OF STOCK hai!';
+      if (silentInModal && liveMsg) {
+        liveMsg.className = 'alert alert-danger py-1 px-2 small mb-2';
+        liveMsg.textContent = '✕ ' + oos;
+      } else { toast(oos, 'danger'); }
+      return;
+    }
+    const ok = addItemToCart(p, '', mode || 'Barcode', false);
+    if (ok && silentInModal && liveMsg) {
+      liveMsg.className = 'alert alert-success py-1 px-2 small mb-2';
+      liveMsg.textContent = '✓ Bill me add hua: ' + p.name + (p.color ? ' (' + p.color + ')' : '') + ' — ₹' + p.saleRate;
+    }
+  };
+
+  if (silentInModal) {
+    if (liveMsg) {
+      liveMsg.className = 'alert alert-info py-1 px-2 small mb-2';
+      liveMsg.textContent = 'Checking: ' + codeToLookup + ' ...';
+    }
+    invokeBackend_('lookupItem', [codeToLookup, APP.auth], handleRes, () => {
+      if (liveMsg) {
+        liveMsg.className = 'alert alert-danger py-1 px-2 small mb-2';
+        liveMsg.textContent = 'Server error: dubara scan karein.';
+      }
+    });
+  } else {
+    callServer('lookupItem', [codeToLookup, APP.auth], handleRes, 'Barcode / IMEI check ho raha hai...');
+  }
+}
+
+// ---------- SERIAL PICKER MODAL (BARCODE -> SELECT PIECE) ----------
+function openSerialPicker(product, serialsList, mode) {
+  APP.pickerProduct = Object.assign({}, product, { _pickMode: mode || 'Barcode' });
+  APP.pickerSerials = Array.isArray(serialsList) ? serialsList : [];
+  APP.pickerSelected = {};
+
+  document.getElementById('pickerProdMeta').textContent =
+    product.name + (product.model ? ' • ' + product.model : '') + (product.color ? ' • ' + product.color : '') + ' • ₹' + product.saleRate;
+  document.getElementById('pickerSearch').value = '';
+  document.getElementById('pickerAvailCount').textContent = APP.pickerSerials.length;
+  document.getElementById('pickerNoSnWrap').classList.toggle('d-none', APP.pickerSerials.length > 0);
+  renderPickerList();
+  serialPickerModal.show();
+}
+
+function renderPickerList() {
+  const q = document.getElementById('pickerSearch').value.trim().toLowerCase();
+  const inCartSns = {};
+  APP.cart.forEach(c => { if (c.sn) inCartSns[c.sn.toLowerCase()] = true; });
+
+  const list = APP.pickerSerials.filter(s =>
+    !q ||
+    s.serial.toLowerCase().includes(q) ||
+    (s.color || '').toLowerCase().includes(q) ||
+    (s.supplier || '').toLowerCase().includes(q) ||
+    (s.purchaseDate || '').toLowerCase().includes(q)
+  );
+
+  const selCnt = Object.keys(APP.pickerSelected).filter(k => APP.pickerSelected[k]).length;
+  document.getElementById('pickerSelCount').textContent = selCnt;
+  document.getElementById('pickerBtnCount').textContent = selCnt;
+
+  const box = document.getElementById('pickerList');
+  if (!APP.pickerSerials.length) {
+    box.innerHTML = '';
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="text-center text-muted small py-3">"' + esc(q) + '" se koi available IMEI nahi mila.</div>';
+    return;
+  }
+  box.innerHTML = list.map(s => {
+    const snLow = s.serial.toLowerCase();
+    const alreadyInBill = !!inCartSns[snLow];
+    const checked = !!APP.pickerSelected[s.serial];
+    return '<div class="picker-row d-flex justify-content-between align-items-center gap-2 ' + (alreadyInBill ? 'disabled' : (checked ? 'selected' : '')) + '" onclick="' + (alreadyInBill ? '' : 'togglePickerSerial(\'' + escJs(s.serial) + '\')') + '">' +
+      '<div class="d-flex align-items-center gap-2">' +
+        '<input type="checkbox" class="form-check-input m-0" ' + (checked ? 'checked' : '') + ' ' + (alreadyInBill ? 'disabled' : '') + ' onclick="event.stopPropagation();' + (alreadyInBill ? '' : 'togglePickerSerial(\'' + escJs(s.serial) + '\')') + '">' +
+        '<div>' +
+          '<div class="fw-bold font-monospace small">' + esc(s.serial) + '</div>' +
+          '<div class="text-muted" style="font-size:0.75rem;">' +
+            (s.color ? esc(s.color) + ' • ' : '') + 'Batch: ' + esc(s.purchaseDate || '-') + (s.supplier ? ' • ' + esc(s.supplier) : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      (alreadyInBill ? '<span class="badge bg-secondary">In Bill</span>' : '<span class="badge badge-IN_STOCK">IN_STOCK</span>') +
+    '</div>';
+  }).join('');
+}
+
+function togglePickerSerial(sn) {
+  APP.pickerSelected[sn] = !APP.pickerSelected[sn];
+  renderPickerList();
+}
+
+function selectExactPickerSerial(rawCode) {
+  const parsed = parseScannedCode(rawCode);
+  const code = String(parsed.sn || parsed.barcode || rawCode || '').trim().toLowerCase();
+  if (!code) return;
+  const hit = APP.pickerSerials.find(s => s.serial.toLowerCase() === code);
+  if (!hit) {
+    toast('IMEI "' + code + '" is model ke available stock me nahi mila!', 'warning');
+    return;
+  }
+  const inBill = APP.cart.some(c => c.sn && c.sn.toLowerCase() === code);
+  if (inBill) {
+    toast('Yeh IMEI pehle se bill me add hai!', 'warning');
+    return;
+  }
+  APP.pickerSelected[hit.serial] = true;
+  document.getElementById('pickerSearch').value = '';
+  beep();
+  renderPickerList();
+}
+
+function openScannerFromPicker() {
+  APP.pickerReturnOpen = true;
+  serialPickerModal.hide();
+  setTimeout(() => openScanner('picker'), 220);
+}
+
+function confirmPickerSelection() {
+  const p = APP.pickerProduct;
+  if (!p) return;
+  const chosen = Object.keys(APP.pickerSelected).filter(k => APP.pickerSelected[k]);
+  if (!chosen.length) {
+    toast('Kam se kam 1 IMEI / Serial Number select karein!', 'warning');
+    return;
+  }
+  let added = 0;
+  chosen.forEach(sn => {
+    const sm = APP.pickerSerials.find(x => x.serial === sn);
+    const pieceProd = Object.assign({}, p, {
+      color: (sm && sm.color) ? sm.color : p.color,
+      saleRate: (sm && sm.saleRate > 0) ? sm.saleRate : p.saleRate
+    });
+    if (addItemToCart(pieceProd, sn, p._pickMode || 'Barcode', true)) added++;
+  });
+  serialPickerModal.hide();
+  if (added > 0) toast(added + ' piece(s) exact S/N ke saath bill me add ho gaye!', 'success');
+}
+
+function addPickerWithoutSerial() {
+  const p = APP.pickerProduct;
+  if (!p) return;
+  serialPickerModal.hide();
+  addItemToCart(p, '', p._pickMode || 'Barcode', false);
+}
+
+// ---------- CART RENDER + GST CALC ----------
+function computeLineTax(qty, rate, gst, taxMode) {
+  const base = round2(qty * rate);
+  const g = Number(gst || 0);
+  if (taxMode === 'INCL' && g > 0) {
+    const tax = round2(base - base / (1 + g / 100));
+    return { taxable: round2(base - tax), tax: tax, total: base };
+  }
+  if (taxMode === 'EXCL' && g > 0) {
+    const tax = round2(base * g / 100);
+    return { taxable: base, tax: tax, total: round2(base + tax) };
+  }
+  return { taxable: base, tax: 0, total: base };
+}
+
+function renderCart() {
+  const tb = document.getElementById('cartBody');
+  const taxMode = document.getElementById('saleTaxMode') ? document.getElementById('saleTaxMode').value : 'INCL';
+  const brRow = document.getElementById('cartTaxBreakdownRow');
+
+  if (!APP.cart.length) {
+    tb.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Barcode ya IMEI scan karein, ya upar naam se search karein</td></tr>';
+    document.getElementById('cartTotal').textContent = '₹0.00';
+    brRow.classList.add('d-none');
+    saveCartDraft_();
+    return;
+  }
+
+  let sumTaxable = 0;
+  let sumTax = 0;
+  let grand = 0;
+
+  tb.innerHTML = APP.cart.map((c, idx) => {
+    const calc = computeLineTax(c.qty, c.saleRate, c.gstPercent, taxMode);
+    sumTaxable += calc.taxable;
+    sumTax += calc.tax;
+    grand += calc.total;
+    const isSnLocked = !!c.sn && !!c.serialLocked;
+
+    return '<tr>' +
+      '<td class="fw-semibold">' + esc(c.name) +
+        (c.color ? ' <span class="badge bg-info text-dark fw-normal">' + esc(c.color) + '</span>' : '') +
+        (c.model ? '<div class="small text-muted">' + esc(c.model) + '</div>' : '') +
+        '<small class="text-muted">Stock: ' + c.maxStock + ' ' + esc(c.unit) + '</small>' +
+      '</td>' +
+      '<td class="small">' + esc(c.hsn || '-') + '<br><span class="text-muted">GST ' + (c.gstPercent || 0) + '%</span></td>' +
+      '<td>' +
+        (isSnLocked
+          ? '<span class="badge badge-sn font-monospace text-wrap text-start" style="font-size:0.74rem;">' + esc(c.sn) + '</span>'
+          : '<input type="text" class="form-control form-control-sm" value="' + esc(c.sn) + '" placeholder="Optional S/N" onchange="APP.cart[' + idx + '].sn=this.value.trim();saveCartDraft_()">') +
+      '</td>' +
+      '<td>' +
+        (isSnLocked
+          ? '<div class="text-center fw-bold">1</div>'
+          : '<input type="number" step="any" min="0.01" max="' + c.maxStock + '" class="form-control form-control-sm" value="' + c.qty + '" onchange="updateCartQty(' + idx + ', this.value)">') +
+      '</td>' +
+      '<td><input type="number" step="0.01" min="0" class="form-control form-control-sm" value="' + c.saleRate + '" onchange="updateCartRate(' + idx + ', this.value)"></td>' +
+      '<td class="fw-bold">₹' + calc.total.toFixed(2) + (calc.tax > 0 ? '<br><small class="text-muted fw-normal">Tax ₹' + calc.tax.toFixed(2) + '</small>' : '') + '</td>' +
+      '<td><button class="btn btn-sm btn-outline-danger" onclick="removeCartItem(' + idx + ')">×</button></td>' +
+    '</tr>';
+  }).join('');
+
+  if (sumTax > 0) {
+    const half = round2(sumTax / 2);
+    document.getElementById('cartTaxLabel').textContent =
+      'Taxable: ₹' + round2(sumTaxable).toFixed(2) + ' | CGST: ₹' + half.toFixed(2) + ' | SGST: ₹' + round2(sumTax - half).toFixed(2);
+    document.getElementById('cartTaxAmt').textContent = '₹' + round2(sumTax).toFixed(2);
+    brRow.classList.remove('d-none');
+  } else {
+    brRow.classList.add('d-none');
+  }
+  document.getElementById('cartTotal').textContent = '₹' + round2(grand).toFixed(2);
+  saveCartDraft_();
+}
+
+function removeCartItem(idx) { APP.cart.splice(idx, 1); renderCart(); }
+function updateCartQty(idx, val) {
+  const q = Number(val);
+  if (isNaN(q) || q <= 0) { renderCart(); return; }
+  const c = APP.cart[idx];
+  const otherUsed = APP.cart.reduce((acc, x, i) => (i !== idx && x.barcode.toLowerCase() === c.barcode.toLowerCase() ? acc + Number(x.qty) : acc), 0);
+  if (otherUsed + q > c.maxStock) {
+    const allowed = Math.max(0.01, c.maxStock - otherUsed);
+    toast('Available stock sirf ' + c.maxStock + ' hai!', 'warning');
+    c.qty = allowed;
+  } else { c.qty = q; }
+  renderCart();
+}
+function updateCartRate(idx, val) {
+  const r = Number(val);
+  if (!isNaN(r) && r >= 0) APP.cart[idx].saleRate = r;
+  renderCart();
+}
+function clearCart() { APP.cart = []; renderCart(); }
+
+function submitSaleBill() {
+  if (!APP.cart.length) { toast('Bill me kam se kam 1 item add karein!', 'warning'); return; }
+  const payload = {
+    saleDate: document.getElementById('saleDate').value,
+    taxMode: document.getElementById('saleTaxMode').value,
+    paymentMode: document.getElementById('salePayment').value,
+    customerName: document.getElementById('saleCustName').value.trim(),
+    customerPhone: document.getElementById('saleCustPhone').value.trim(),
+    items: APP.cart
+  };
+  callServer('saveSaleBill', [payload, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Bill save error', 'danger'); return; }
+    beep();
+    APP.cart = [];
+    clearCartDraft_();
+    APP.histLoaded = false;
+    renderCart();
+    document.getElementById('saleCustName').value = '';
+    document.getElementById('saleCustPhone').value = '';
+
+    const hasLow = res.lowStockItems && res.lowStockItems.length > 0;
+    if (hasLow) {
+      APP.lastSaleAlertMsg = res.alertMessage;
+      APP.meta.whatsappLink = res.whatsappLink || APP.meta.whatsappLink;
+      const chTxt = (res.channelsSent && res.channelsSent.length) ? ' (Sent: ' + res.channelsSent.join(', ') + ')' : '';
+      toast('⚠ Low Stock Alert: ' + res.lowStockItems.length + ' item kam hai!' + chTxt, 'warning');
+    } else {
+      APP.lastSaleAlertMsg = '';
+      toast('Bill save, stock minus aur Serial_Master SOLD update ho gaya!', 'success');
+    }
+    openReceiptObject(res.receipt, hasLow);
+    refreshAll();
+  }, 'Bill save aur Serial_Master update ho raha hai...');
+}
+
+// ---------- STOCK LIST, SERIAL VIEWER, EDIT PRODUCT, PRINT & CSV ----------
+function getFilteredStockRows() {
+  const q = document.getElementById('stockFilter').value.trim().toLowerCase();
+  const cat = document.getElementById('stockCatFilter').value;
+  const st = document.getElementById('stockStatusFilter').value;
+  return APP.products.filter(p => {
+    const matchText = !q ||
+      p.name.toLowerCase().includes(q) ||
+      (p.model || '').toLowerCase().includes(q) ||
+      (p.color || '').toLowerCase().includes(q) ||
+      p.barcode.toLowerCase().includes(q) ||
+      p.hsn.toLowerCase().includes(q) ||
+      p.lastSN.toLowerCase().includes(q) ||
+      p.supplier.toLowerCase().includes(q);
+    const matchCat = cat === 'ALL' || (p.category || '') === cat;
+    const matchStatus = st === 'ALL' ||
+      (st === 'LOWOUT' ? p.stock <= p.minReorder :
+      st === 'OK' ? p.stock > p.minReorder :
+      (p.trackSN === 'YES' || (p.inStockSerials || 0) > 0));
+    return matchText && matchCat && matchStatus;
+  });
+}
+
+function renderStockTable() {
+  const rows = getFilteredStockRows();
+  const tb = document.getElementById('stockTableBody');
+  if (!rows.length) {
+    tb.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">Koi item nahi mila</td></tr>';
+    return;
+  }
+  tb.innerHTML = rows.map(p =>
+    '<tr>' +
+      '<td class="small font-monospace">' + esc(p.barcode) + '</td>' +
+      '<td>' +
+        '<div class="fw-semibold">' + esc(p.name) + '</div>' +
+        '<div class="small text-muted">' +
+          (p.model ? esc(p.model) + ' ' : '') +
+          (p.color ? '<span class="badge bg-info text-dark fw-normal">' + esc(p.color) + '</span> ' : '') +
+          (p.trackSN === 'YES' ? '<span class="badge badge-sn">IMEI Track</span>' : '') +
+        '</div>' +
+      '</td>' +
+      '<td class="small">' + esc(p.category || '-') + '</td>' +
+      '<td class="small">' + esc(p.hsn || '-') + '<br><span class="text-muted">' + (p.gstPercent || 0) + '%</span></td>' +
+      '<td><span class="fw-bold">' + p.stock + ' ' + esc(p.unit) + '</span><br><small class="text-muted">Min: ' + p.minReorder + '</small></td>' +
+      '<td class="small">Pur: ₹' + p.purchaseRate + '<br><strong class="text-success">Sale: ₹' + p.saleRate + '</strong></td>' +
+      '<td><span class="badge badge-' + esc(p.status) + '">' + esc(p.status) + '</span></td>' +
+      '<td class="text-nowrap">' +
+        '<button class="btn btn-xs btn-purple me-1" onclick="openSerialViewer(\'' + escJs(p.barcode) + '\')">S/N (' + (p.inStockSerials || 0) + ')</button>' +
+        (APP.role === 'OWNER' ? '<button class="btn btn-xs btn-warning" onclick="openEditProduct(\'' + escJs(p.barcode) + '\')">Edit</button>' : '') +
+      '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+function openSerialViewer(barcode) {
+  callServer('getSerialsByBarcode', [barcode, true, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Serial fetch error', 'danger'); return; }
+    APP.viewerProduct = res.product || { barcode: barcode, name: barcode };
+    APP.viewerSerials = res.serials || [];
+    document.getElementById('viewerTitle').textContent = (APP.viewerProduct.name || barcode) + ' — IMEI / S/N';
+    document.getElementById('viewerSubtitle').textContent =
+      'Code: ' + barcode + (APP.viewerProduct.model ? ' • ' + APP.viewerProduct.model : '') + (APP.viewerProduct.color ? ' • ' + APP.viewerProduct.color : '');
+    document.getElementById('viewerCounts').innerHTML =
+      '<span class="text-success">IN_STOCK: ' + res.inStockCount + '</span> | <span class="text-danger">SOLD: ' + res.soldCount + '</span>';
+    document.getElementById('viewerSearch').value = '';
+    document.getElementById('viewerStatusFilter').value = 'ALL';
+    renderViewerList();
+    serialViewerModal.show();
+  }, 'Serial / IMEI records load ho rahe hain...');
+}
+
+function renderViewerList() {
+  const q = document.getElementById('viewerSearch').value.trim().toLowerCase();
+  const st = document.getElementById('viewerStatusFilter').value;
+  const rows = APP.viewerSerials.filter(s => {
+    const mSt = st === 'ALL' || s.status === st;
+    const mQ = !q ||
+      s.serial.toLowerCase().includes(q) ||
+      (s.color || '').toLowerCase().includes(q) ||
+      (s.supplier || '').toLowerCase().includes(q) ||
+      (s.customerName || '').toLowerCase().includes(q) ||
+      (s.soldBillNo || '').toLowerCase().includes(q);
+    return mSt && mQ;
+  });
+
+  const box = document.getElementById('viewerList');
+  if (!rows.length) {
+    box.innerHTML = '<div class="text-center text-muted py-3 small">Koi serial number / IMEI record nahi mila.</div>';
+    return;
+  }
+  box.innerHTML = '<table class="table table-sm table-bordered align-middle mb-0" style="min-width:640px;">' +
+    '<thead class="table-light"><tr><th>IMEI / Serial</th><th>Color</th><th>Status</th><th>Purchase Batch</th><th>Sale Info</th><th>Action</th></tr></thead><tbody>' +
+    rows.map(s =>
+      '<tr>' +
+        '<td class="font-monospace small fw-bold">' + esc(s.serial) + '</td>' +
+        '<td class="small">' + esc(s.color || '-') + '</td>' +
+        '<td><span class="badge badge-' + esc(s.status) + '">' + esc(s.status) + '</span></td>' +
+        '<td class="small">' + esc(s.purchaseDate || '-') + '<br><span class="text-muted">' + esc(s.supplier || '-') + ' (₹' + s.purchaseRate + ')</span></td>' +
+        '<td class="small">' +
+          (s.status === 'SOLD'
+            ? esc(s.soldBillNo) + ' (' + esc(s.soldDate) + ')<br><span class="text-muted">' + esc(s.customerName || '-') + ' • ₹' + s.soldRate + '</span>'
+            : '<span class="text-muted">Available</span>') +
+        '</td>' +
+        '<td class="text-nowrap">' +
+          (s.status === 'IN_STOCK'
+            ? '<button class="btn btn-xs btn-primary" onclick="serialViewerModal.hide();finderAddSerialToSale(\'' + escJs(s.serial) + '\')">+ Bill</button>'
+            : (s.soldBillNo ? '<button class="btn btn-xs btn-outline-dark" onclick="serialViewerModal.hide();finderReprintBill(\'' + escJs(s.soldBillNo) + '\')">🖨 Bill</button>' : '')) +
+        '</td>' +
+      '</tr>'
+    ).join('') + '</tbody></table>';
+}
+
+function openEditProduct(barcode) {
+  if (APP.role !== 'OWNER') return;
+  const p = APP.products.find(x => x.barcode.toLowerCase() === String(barcode).toLowerCase());
+  if (!p) { toast('Product nahi mila.', 'warning'); return; }
+  document.getElementById('epBarcode').value = p.barcode;
+  document.getElementById('epBarcodeLabel').textContent = p.barcode;
+  document.getElementById('epStockLabel').textContent = p.stock + ' ' + p.unit;
+  document.getElementById('epName').value = p.name;
+  document.getElementById('epModel').value = p.model || '';
+  document.getElementById('epColor').value = p.color || '';
+  document.getElementById('epCategory').value = p.category || '';
+  document.getElementById('epHsn').value = p.hsn || '';
+  document.getElementById('epGst').value = String(p.gstPercent || 0);
+  document.getElementById('epPurRate').value = p.purchaseRate;
+  document.getElementById('epSaleRate').value = p.saleRate;
+  document.getElementById('epMin').value = p.minReorder;
+  document.getElementById('epUnit').value = p.unit || 'PCS';
+  document.getElementById('epSupplier').value = p.supplier || '';
+  document.getElementById('epTrackSn').checked = p.trackSN === 'YES';
+  editProductModal.show();
+}
+
+function submitEditProduct(e) {
+  e.preventDefault();
+  const payload = {
+    barcode: document.getElementById('epBarcode').value,
+    name: document.getElementById('epName').value.trim(),
+    model: document.getElementById('epModel').value.trim(),
+    color: document.getElementById('epColor').value.trim(),
+    category: document.getElementById('epCategory').value.trim(),
+    hsn: document.getElementById('epHsn').value.trim(),
+    gstPercent: document.getElementById('epGst').value,
+    purchaseRate: document.getElementById('epPurRate').value,
+    saleRate: document.getElementById('epSaleRate').value,
+    minReorder: document.getElementById('epMin').value,
+    unit: document.getElementById('epUnit').value,
+    supplier: document.getElementById('epSupplier').value.trim(),
+    trackSN: document.getElementById('epTrackSn').checked ? 'YES' : 'NO'
+  };
+  callServer('updateProductMaster', [payload, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Update error', 'danger'); return; }
+    editProductModal.hide();
+    toast(res.message, 'success');
+    refreshAll();
+  }, 'Product master update ho raha hai...');
+}
+
+function printStockReport() {
+  const rows = getFilteredStockRows();
+  if (!rows.length) { toast('Print karne ke liye koi stock item nahi hai.', 'warning'); return; }
+  let totalQty = 0, totalVal = 0;
+  const trs = rows.map((p, i) => {
+    totalQty += p.stock;
+    totalVal += Math.max(p.stock, 0) * p.purchaseRate;
+    const meta = [p.model, p.color].filter(Boolean).join(' / ');
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.barcode) + '</td><td>' + esc(p.name) + (meta ? ' (' + esc(meta) + ')' : '') + '</td>' +
+      '<td>' + esc(p.hsn) + ' / ' + (p.gstPercent || 0) + '%</td><td style="text-align:right">' + p.stock + ' ' + esc(p.unit) + '</td>' +
+      '<td style="text-align:right">₹' + p.purchaseRate + '</td><td style="text-align:right">₹' + p.saleRate + '</td>' +
+      '<td>' + esc(p.status) + '</td></tr>';
+  }).join('');
+
+  const html = '<div style="font-family:sans-serif;padding:12px;">' +
+    '<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">' +
+      '<h2 style="margin:0">' + esc(APP.meta.shopName) + '</h2>' +
+      (APP.meta.shopAddress ? '<div style="font-size:12px">' + esc(APP.meta.shopAddress) + '</div>' : '') +
+      '<div style="font-size:13px;font-weight:bold;margin-top:4px;">STOCK REPORT • ' + esc(localTodayStr()) + '</div>' +
+    '</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:11px;" border="1" cellpadding="4">' +
+      '<thead><tr style="background:#eee"><th>#</th><th>Barcode</th><th>Product / Model / Color</th><th>HSN/GST</th><th>Stock</th><th>Pur.Rate</th><th>Sale Rate</th><th>Status</th></tr></thead>' +
+      '<tbody>' + trs + '</tbody>' +
+    '</table>' +
+    '<div style="margin-top:10px;font-size:13px;font-weight:bold;">Total Items: ' + rows.length + ' | Total Qty: ' + round2(totalQty) + ' | Stock Value: ₹' + round2(totalVal) + '</div>' +
+    '<div style="margin-top:14px;font-size:10px;color:#555;text-align:center;border-top:1px dashed #999;padding-top:6px;">' +
+      esc(APP.meta.developerName) + ' • ' + esc(APP.meta.copyrightText) +
+    '</div></div>';
+
+  triggerPrintHtml(html, '@page { size: A4; margin: 10mm; } body { font-family: sans-serif; } table { width:100%; border-collapse:collapse; }');
+}
+
+function exportStockCsv() {
+  const rows = getFilteredStockRows();
+  if (!rows.length) { toast('Export ke liye koi item nahi hai.', 'warning'); return; }
+  const q = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [['Barcode','Item Name','Model','Color/Variant','Category','HSN','GST %','Track S/N','IN_STOCK S/N','Last S/N','Stock','Unit','Min Reorder','Purchase Rate','Sale Rate','Supplier','Status','Last Purchase'].map(q).join(',')];
+  rows.forEach(p => {
+    lines.push([p.barcode, p.name, p.model || '', p.color || '', p.category, p.hsn, p.gstPercent || 0, p.trackSN || 'NO', p.inStockSerials || 0, p.lastSN, p.stock, p.unit, p.minReorder, p.purchaseRate, p.saleRate, p.supplier, p.status, p.lastPurchaseDate].map(q).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Stock_List_' + localTodayStr() + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('CSV file download ho gayi!', 'success');
+}
+
+// ---------- HISTORY ----------
+function switchHistSub(sub) {
+  ['bills', 'in', 'staff'].forEach(k => {
+    document.getElementById('histSub-' + k).classList.toggle('d-none', k !== sub);
+    document.getElementById('histBtn-' + k).classList.toggle('active', k === sub);
+  });
+}
+
+function loadHistory() {
+  const filters = {
+    fromDate: document.getElementById('histFrom').value,
+    toDate: document.getElementById('histTo').value,
+    staffName: document.getElementById('histStaff').value,
+    search: document.getElementById('histSearch').value.trim()
+  };
+  callServer('getHistoryData', [filters, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'History load error', 'danger'); return; }
+    APP.histLoaded = true;
+    APP.histBills = res.bills || [];
+    APP.histIn = res.stockInList || [];
+
+    const bb = document.getElementById('histBillsBody');
+    if (!APP.histBills.length) {
+      bb.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">Is filter me koi sale bill nahi mila</td></tr>';
+    } else {
+      bb.innerHTML = APP.histBills.map((b, i) =>
+        '<tr>' +
+          '<td class="small fw-semibold">' + esc(b.billNo) + '</td>' +
+          '<td class="small">' + esc(b.saleDate) + '</td>' +
+          '<td>' + esc(b.customerName) + (b.customerPhone ? '<br><small class="text-muted">' + esc(b.customerPhone) + '</small>' : '') + '</td>' +
+          '<td class="small">' + b.items.length + ' item(s)</td>' +
+          '<td class="fw-bold">₹' + b.grandTotal + '</td>' +
+          '<td><span class="badge bg-light text-dark">' + esc(b.paymentMode) + '</span></td>' +
+          '<td class="small">' + esc(b.staffName) + '</td>' +
+          '<td class="text-nowrap">' +
+            '<button class="btn btn-sm btn-primary me-1" onclick="openHistBill(' + i + ')">🖨</button>' +
+            '<button class="btn btn-sm btn-wa" onclick="quickShareHistBill(' + i + ')">↗</button>' +
+          '</td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    const ib = document.getElementById('histInBody');
+    if (!APP.histIn.length) {
+      ib.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">Is filter me koi stock entry nahi mili</td></tr>';
+    } else {
+      ib.innerHTML = APP.histIn.map(x =>
+        '<tr>' +
+          '<td class="small">' + esc(x.entryId) + '</td>' +
+          '<td class="small">' + esc(x.date) + '</td>' +
+          '<td><strong>' + esc(x.name) + '</strong>' +
+            (x.model ? ' <small class="text-muted">(' + esc(x.model) + ')</small>' : '') +
+            (x.color ? ' <span class="badge bg-info text-dark fw-normal">' + esc(x.color) + '</span>' : '') +
+            (x.sn ? '<br><small class="font-monospace text-muted">S/N: ' + esc(x.sn) + '</small>' : '') +
+          '</td>' +
+          '<td class="fw-semibold">' + x.qty + ' ' + esc(x.unit) + '</td>' +
+          '<td>₹' + x.purchaseRate + '</td>' +
+          '<td class="fw-semibold">₹' + x.totalCost + '</td>' +
+          '<td class="small">' + esc(x.supplier) + '</td>' +
+          '<td class="small">' + esc(x.mode) + '</td>' +
+          '<td class="small">' + esc(x.staff) + '</td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    const sb = document.getElementById('histStaffBody');
+    const list = res.staffSummary || [];
+    if (!list.length) {
+      sb.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Koi staff activity nahi mili</td></tr>';
+    } else {
+      sb.innerHTML = list.map(s =>
+        '<tr>' +
+          '<td class="fw-bold">' + esc(s.staff) + '</td>' +
+          '<td>' + s.billsCount + '</td>' +
+          '<td class="fw-bold text-success">₹' + s.totalSales + '</td>' +
+          (res.isOwner ? '<td class="fw-semibold text-primary">₹' + (s.totalProfit || 0) + '</td>' : '') +
+          '<td>' + s.stockInCount + '</td>' +
+          '<td>' + s.stockInQty + '</td>' +
+          '<td>₹' + s.stockInCost + '</td>' +
+        '</tr>'
+      ).join('');
+    }
+  }, 'History load ho rahi hai...');
+}
+
+function openRecentBill(idx) { if (APP.recentBills[idx]) openReceiptObject(APP.recentBills[idx], false); }
+function openHistBill(idx) { if (APP.histBills[idx]) openReceiptObject(APP.histBills[idx], false); }
+function quickShareHistBill(idx) { if (APP.histBills[idx]) shareBillWhatsApp(APP.histBills[idx]); }
+
+// ---------- RECEIPT PRINT & SHARE ----------
+function openReceiptObject(receipt, showLowBtn) {
+  APP.currentReceipt = receipt;
+  document.getElementById('receiptPrintSize').value = APP.meta.defaultPrintSize || '58mm';
+  document.getElementById('receiptWaBtn').classList.toggle('d-none', !showLowBtn);
+  renderReceiptPreview();
+  receiptModal.show();
+}
+
+function buildReceiptHtml(r, size) {
+  const isThermal = size === '58mm' || size === '80mm';
+  const widthCss = size === '58mm' ? '52mm' : (size === '80mm' ? '74mm' : '190mm');
+  const fontSize = size === '58mm' ? '11px' : (size === '80mm' ? '12px' : '13px');
+
+  let taxSum = 0;
+  let totalAmt = 0;
+  const rows = (r.items || []).map(it => {
+    const meta = [it.model, it.color].filter(Boolean).join(' / ');
+    taxSum += Number(it.taxAmount || 0);
+    totalAmt += Number(it.amount || 0);
+    return '<tr>' +
+      '<td style="text-align:left;vertical-align:top;">' + esc(it.name) + (meta ? ' (' + esc(meta) + ')' : '') +
+        (it.hsn ? '<br><small>HSN:' + esc(it.hsn) + (it.gstPercent ? ' | GST:' + it.gstPercent + '%' : '') + '</small>' : (it.gstPercent ? '<br><small>GST:' + it.gstPercent + '%</small>' : '')) +
+        (it.sn ? '<br><small>S/N:' + esc(it.sn) + '</small>' : '') +
+      '</td>' +
+      '<td style="text-align:center;vertical-align:top;">' + it.qty + '</td>' +
+      '<td style="text-align:right;vertical-align:top;">' + it.rate + '</td>' +
+      '<td style="text-align:right;vertical-align:top;font-weight:bold;">' + Number(it.amount || 0).toFixed(2) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const effTax = r.taxTotal !== undefined ? Number(r.taxTotal) : round2(taxSum);
+  const effGrand = r.grandTotal !== undefined ? Number(r.grandTotal) : round2(totalAmt);
+  const effTaxable = r.taxableTotal !== undefined ? Number(r.taxableTotal) : round2(effGrand - effTax);
+  const cgst = round2(effTax / 2);
+  const sgst = round2(effTax - cgst);
+
+  return '<div style="width:' + widthCss + ';max-width:100%;margin:0 auto;font-family:' + (isThermal ? 'monospace' : 'sans-serif') + ';font-size:' + fontSize + ';color:#000;">' +
+    '<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">' +
+      '<div style="font-size:' + (isThermal ? '14px' : '19px') + ';font-weight:bold;">' + esc(r.shopName || APP.meta.shopName) + '</div>' +
+      ((r.shopAddress || APP.meta.shopAddress) ? '<div>' + esc(r.shopAddress || APP.meta.shopAddress) + '</div>' : '') +
+      ((r.shopPhone || APP.meta.shopPhone) ? '<div>Ph: ' + esc(r.shopPhone || APP.meta.shopPhone) + '</div>' : '') +
+      ((r.shopGstin || APP.meta.shopGstin) ? '<div>GSTIN: ' + esc(r.shopGstin || APP.meta.shopGstin) + '</div>' : '') +
+    '</div>' +
+    '<div style="margin-bottom:6px;line-height:1.35;">' +
+      '<div><strong>Bill:</strong> ' + esc(r.billNo) + '</div>' +
+      '<div><strong>Date:</strong> ' + esc(r.date) + '</div>' +
+      '<div><strong>Customer:</strong> ' + esc(r.customerName) + (r.customerPhone ? ' (' + esc(r.customerPhone) + ')' : '') + '</div>' +
+      '<div><strong>Pay Mode:</strong> ' + esc(r.paymentMode) + ' | <strong>Staff:</strong> ' + esc(r.staffName) + '</div>' +
+    '</div>' +
+    '<table style="width:100%;border-collapse:collapse;border-top:1px dashed #000;border-bottom:1px dashed #000;margin-bottom:6px;">' +
+      '<thead><tr style="border-bottom:1px solid #000;"><th style="text-align:left;">Item</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amt</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>' +
+    (effTax > 0
+      ? '<div style="font-size:10px;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:5px;">' +
+          '<div style="display:flex;justify-content:space-between;"><span>Taxable:</span><span>₹' + effTaxable.toFixed(2) + '</span></div>' +
+          '<div style="display:flex;justify-content:space-between;"><span>CGST:</span><span>₹' + cgst.toFixed(2) + '</span></div>' +
+          '<div style="display:flex;justify-content:space-between;"><span>SGST:</span><span>₹' + sgst.toFixed(2) + '</span></div>' +
+        '</div>'
+      : '') +
+    '<div style="display:flex;justify-content:space-between;font-weight:bold;font-size:' + (isThermal ? '14px' : '16px') + ';margin-bottom:8px;">' +
+      '<span>TOTAL:</span><span>₹' + effGrand.toFixed(2) + '</span>' +
+    '</div>' +
+    '<div style="text-align:center;border-top:1px dashed #000;padding-top:6px;font-size:10px;">' +
+      '<div>Thank you! Visit again.</div>' +
+      '<div style="margin-top:3px;color:#444;">' + esc(APP.meta.copyrightText) + '</div>' +
+    '</div></div>';
+}
+
+function renderReceiptPreview() {
+  if (!APP.currentReceipt) return;
+  document.getElementById('receiptPreviewArea').innerHTML = buildReceiptHtml(APP.currentReceipt, document.getElementById('receiptPrintSize').value);
+}
+
+function triggerPrintHtml(innerHtml, pageCss) {
+  const fullDoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Print</title><style>' + (pageCss || '') + ' body{margin:0;padding:4px;background:#fff;color:#000;}</style></head>' +
+    '<body>' + innerHtml + '</body></html>';
+  let win = null;
+  try { win = window.open('', '_blank', 'width=850,height=700'); } catch (e) { win = null; }
+  if (win && win.document) {
+    win.document.open();
+    win.document.write(fullDoc);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { try { win.print(); } catch (e) {} }, 350);
+  } else {
+    document.getElementById('fallbackPrintArea').innerHTML = innerHtml;
+    toast('Popup block hai — direct print khol rahe hain.', 'warning');
+    setTimeout(() => window.print(), 250);
+  }
+}
+
+function printCurrentReceipt() {
+  if (!APP.currentReceipt) return;
+  const size = document.getElementById('receiptPrintSize').value;
+  const pageCss = size === '58mm'
+    ? '@page { size: 58mm auto; margin: 2mm; }'
+    : (size === '80mm' ? '@page { size: 80mm auto; margin: 3mm; }' : '@page { size: A4; margin: 12mm; }');
+  triggerPrintHtml(buildReceiptHtml(APP.currentReceipt, size), pageCss);
+}
+
+function downloadCurrentReceipt() {
+  if (!APP.currentReceipt) return;
+  const size = document.getElementById('receiptPrintSize').value;
+  const pageCss = size === '58mm' ? '@page{size:58mm auto;margin:2mm;}' : (size === '80mm' ? '@page{size:80mm auto;margin:3mm;}' : '@page{size:A4;margin:12mm;}');
+  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(APP.currentReceipt.billNo) + '</title><style>' + pageCss + 'body{font-family:sans-serif;padding:10px;}</style></head><body>' +
+    buildReceiptHtml(APP.currentReceipt, size) + '</body></html>';
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (APP.currentReceipt.billNo || 'Bill') + '.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Bill save ho gaya! Chrome se PDF/Print kar sakte hain.', 'success');
+}
+
+function buildBillText(r) {
+  const lines = [
+    '*' + (r.shopName || APP.meta.shopName) + '*',
+    'Bill No: ' + r.billNo,
+    'Date: ' + r.date,
+    'Customer: ' + r.customerName + (r.customerPhone ? ' (' + r.customerPhone + ')' : ''),
+    'Pay Mode: ' + r.paymentMode,
+    '----------------------'
+  ];
+  (r.items || []).forEach((it, i) => {
+    const meta = [it.model, it.color].filter(Boolean).join(' / ');
+    lines.push((i + 1) + '. ' + it.name + (meta ? ' (' + meta + ')' : '') + ' x ' + it.qty + ' @ Rs.' + it.rate + ' = Rs.' + Number(it.amount || 0).toFixed(2) + (it.sn ? ' [S/N:' + it.sn + ']' : ''));
+  });
+  lines.push('----------------------');
+  if (r.taxTotal > 0) {
+    lines.push('GST Included/Added: Rs.' + Number(r.taxTotal).toFixed(2));
+  }
+  lines.push('*TOTAL: Rs.' + Number(r.grandTotal || 0).toFixed(2) + '*');
+  lines.push('Thank you! Served by: ' + r.staffName);
+  return lines.join('\n');
+}
+
+function shareBillWhatsApp(r) {
+  if (!r) return;
+  const text = buildBillText(r);
+  const digits = String(r.customerPhone || '').replace(/\D/g, '');
+  let url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+  if (digits.length === 10) url = 'https://api.whatsapp.com/send?phone=91' + digits + '&text=' + encodeURIComponent(text);
+  else if (digits.length > 10) url = 'https://api.whatsapp.com/send?phone=' + digits + '&text=' + encodeURIComponent(text);
+  window.open(url, '_blank');
+}
+function shareCurrentReceiptWa() { shareBillWhatsApp(APP.currentReceipt); }
+function shareCurrentReceiptNative() {
+  if (!APP.currentReceipt) return;
+  const text = buildBillText(APP.currentReceipt);
+  if (navigator.share) navigator.share({ title: APP.currentReceipt.billNo, text: text }).catch(() => {});
+  else { copyTextSafe(text); toast('Bill copy ho gaya!', 'success'); }
+}
+function openLastSaleAlert() { receiptModal.hide(); openWhatsAppModal(APP.lastSaleAlertMsg); }
+
+// ---------- LIVE AUTO CAMERA / QR & BARCODE SCANNER ----------
+function setScanStatus(msg, colorClass) {
+  const el = document.getElementById('scanStatus');
+  if (!el) return;
+  el.className = 'small fw-semibold mb-2 ' + (colorClass || 'text-muted');
+  el.textContent = msg || '';
+}
+function setScanOverlayHint(msg) {
+  const el = document.getElementById('scanOverlayHint');
+  if (el) el.textContent = msg || '';
+}
+function getSupportedFormats_() {
+  if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
+  const F = Html5QrcodeSupportedFormats;
+  return [
+    F.QR_CODE, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E,
+    F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.CODABAR, F.DATA_MATRIX
+  ].filter(v => v !== undefined);
+}
+function ensureQrLib_() {
+  if (typeof Html5Qrcode !== 'undefined') return Promise.resolve(true);
+  return new Promise(resolve => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = () => resolve(typeof Html5Qrcode !== 'undefined');
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+}
+
+function openScanner(target) {
+  APP.scanTarget = target;
+  APP.scanHandled = false;
+  APP.scanSessionCount = 0;
+  APP.lastScanText = '';
+  APP.lastScanAt = 0;
+  APP.torchOn = false;
+
+  document.getElementById('scanCountBadge').textContent = '0';
+  const labels = {
+    in: 'Product Model Barcode / QR scan karein',
+    create: 'Naye item ka Box Barcode / QR scan karein',
+    sn: 'Phone / Laptop ka unique IMEI / S/N scan karein (batch supported)',
+    sale: 'Sale Bill: Barcode ya IMEI dono scan kar sakte hain',
+    picker: 'Selected model ka exact IMEI / S/N scan karein',
+    finder: 'Multi-Finder: Barcode, IMEI ya QR scan karein'
+  };
+  document.getElementById('scanTargetLabel').textContent = labels[target] || 'Automatic scan mode';
+
+  const contWrap = document.getElementById('continuousScanWrap');
+  const contBox = document.getElementById('continuousScanMode');
+  const contLbl = document.getElementById('continuousScanLabel');
+  if (target === 'sale') {
+    contWrap.classList.remove('d-none');
+    contLbl.textContent = 'Lagatar Scan (kai items ek saath)';
+    contBox.checked = false;
+  } else if (target === 'sn') {
+    contWrap.classList.remove('d-none');
+    contLbl.textContent = 'Lagatar Batch IMEI Scan (kai phones ek saath)';
+    contBox.checked = true;
+  } else {
+    contWrap.classList.add('d-none');
+    contBox.checked = false;
+  }
+
+  const liveRes = document.getElementById('scanLiveResult');
+  liveRes.classList.add('d-none');
+  liveRes.textContent = '';
+
+  document.getElementById('btnTorch').classList.add('d-none');
+  document.getElementById('btnTorch').textContent = '🔦 Flash';
+  setScanOverlayHint('Live camera start ho raha hai...');
+  setScanStatus('QR ya Barcode ko frame ke andar rakhein — auto scan hoga.', 'text-primary');
+  scannerModal.show();
+}
+
+function handleDecodedCode(decodedText) {
+  const code = String(decodedText || '').trim();
+  if (!code) return;
+
+  const isContinuous = (APP.scanTarget === 'sale' || APP.scanTarget === 'sn') && document.getElementById('continuousScanMode').checked;
+  const now = Date.now();
+
+  if (isContinuous) {
+    if (code === APP.lastScanText && (now - APP.lastScanAt) < 2200) return;
+    APP.lastScanText = code;
+    APP.lastScanAt = now;
+    vibrateOk_();
+
+    if (APP.scanTarget === 'sn') {
+      const ok = addSingleSnToQueue_(code, false);
+      const liveMsg = document.getElementById('scanLiveResult');
+      if (ok) {
+        APP.scanSessionCount += 1;
+        document.getElementById('scanCountBadge').textContent = String(APP.scanSessionCount);
+        beep();
+        liveMsg.className = 'alert alert-success py-1 px-2 small mb-2';
+        liveMsg.textContent = '✓ IMEI/S/N added (' + APP.queuedSns.length + ' total): ' + code;
+        setScanOverlayHint('Added! Agla phone IMEI layein');
+      } else {
+        liveMsg.className = 'alert alert-warning py-1 px-2 small mb-2';
+        liveMsg.textContent = '⚠ Duplicate: ' + code;
+        setScanOverlayHint('Yeh IMEI pehle se list me hai');
+      }
+      return;
+    }
+
+    APP.scanSessionCount += 1;
+    document.getElementById('scanCountBadge').textContent = String(APP.scanSessionCount);
+    setScanOverlayHint('Scanned! Agla item samne layein');
+    processSaleCode(code, 'QR/Cam', true);
+    return;
+  }
+
+  // Single-scan mode
+  if (APP.scanHandled) return;
+  APP.scanHandled = true;
+  APP.scanSessionCount += 1;
+  document.getElementById('scanCountBadge').textContent = String(APP.scanSessionCount);
+  beep();
+  vibrateOk_();
+  setScanOverlayHint('Code mil gaya!');
+  setScanStatus('Scan complete: ' + code, 'text-success');
+
+  const tgt = APP.scanTarget;
+  if (tgt === 'picker') {
+    APP.pickerReturnOpen = true;
+  }
+
+  APP.scanToken++;
+  stopScanner().finally(() => {
+    scannerModal.hide();
+    if (tgt === 'sn') {
+      document.getElementById('inTrackSn').checked = true;
+      toggleInSnPanel();
+      if (addSingleSnToQueue_(code, false)) toast('IMEI / S/N add ho gaya: ' + code, 'success');
+    } else if (tgt === 'create') {
+      const p = parseScannedCode(code);
+      document.getElementById('crBarcode').value = p.barcode || code;
+      if (p.name) document.getElementById('crName').value = p.name;
+      if (p.model) document.getElementById('crModel').value = p.model;
+      if (p.color) document.getElementById('crColor').value = p.color;
+      if (p.hsn) document.getElementById('crHsn').value = p.hsn;
+      toast('Barcode capture ho gaya!', 'success');
+    } else if (tgt === 'in') {
+      document.getElementById('inBarcode').value = code;
+      lookupForStockIn('QR/Cam');
+    } else if (tgt === 'finder') {
+      const p = parseScannedCode(code);
+      runMultiFinder(p.sn || p.barcode || code);
+    } else if (tgt === 'picker') {
+      setTimeout(() => selectExactPickerSerial(code), 260);
+    } else {
+      processSaleCode(code, 'QR/Cam', false);
+    }
+  });
+}
+
+function getActiveVideoTrack_() {
+  const v = document.querySelector('#qrReader video');
+  if (v && v.srcObject && v.srcObject.getVideoTracks) {
+    const t = v.srcObject.getVideoTracks();
+    if (t && t.length) return t[0];
+  }
+  return null;
+}
+function updateTorchUi_() {
+  const btn = document.getElementById('btnTorch');
+  let supported = false;
+  try {
+    if (APP.qrInstance && APP.qrInstance.getRunningTrackCameraCapabilities) {
+      const caps = APP.qrInstance.getRunningTrackCameraCapabilities();
+      if (caps && caps.torchFeature && caps.torchFeature().isSupported()) supported = true;
+    }
+  } catch (e) {}
+  if (!supported) {
+    const track = getActiveVideoTrack_();
+    try { if (track && track.getCapabilities && track.getCapabilities().torch) supported = true; } catch (e) {}
+  }
+  btn.classList.toggle('d-none', !supported);
+  btn.textContent = APP.torchOn ? '🔦 Flash OFF' : '🔦 Flash';
+}
+function toggleScannerTorch() {
+  const next = !APP.torchOn;
+  let handled = false;
+  try {
+    if (APP.qrInstance && APP.qrInstance.getRunningTrackCameraCapabilities) {
+      const torch = APP.qrInstance.getRunningTrackCameraCapabilities().torchFeature();
+      if (torch && torch.isSupported()) {
+        handled = true;
+        torch.apply(next).then(() => { APP.torchOn = next; updateTorchUi_(); })
+          .catch(() => toast('Flash control fail hua.', 'warning'));
+      }
+    }
+  } catch (e) {}
+  if (!handled) {
+    const track = getActiveVideoTrack_();
+    if (track && track.applyConstraints) {
+      track.applyConstraints({ advanced: [{ torch: next }] })
+        .then(() => { APP.torchOn = next; updateTorchUi_(); })
+        .catch(() => toast('Flash supported nahi hai.', 'warning'));
+    }
+  }
+}
+
+function describeCameraError_(err) {
+  const name = (err && (err.name || err.code)) ? String(err.name || err.code) : '';
+  const msg = err && err.message ? String(err.message) : String(err || '');
+  const low = (name + ' ' + msg).toLowerCase();
+  if (low.includes('permission') || low.includes('notallowed') || low.includes('denied') || low.includes('policy')) {
+    return {
+      text: 'Camera permission block hai [' + (name || 'NotAllowedError') + ']. Chrome address bar se Camera Allow karein. Agar Apps Script iframe me khol rahe hain to index.html ko Netlify Drop / GitHub Pages par host karein ya niche Photo Capture use karein.',
+      cls: 'text-danger'
+    };
+  }
+  if (low.includes('notfound') || low.includes('devicesnotfound')) return { text: 'Is device par camera nahi mila [' + name + '].', cls: 'text-danger' };
+  if (low.includes('notreadable') || low.includes('trackstart')) return { text: 'Camera kisi dusre app me khula hai — use band karke "Dobara Chalu" dabayein.', cls: 'text-danger' };
+  if (low.includes('secure') || low.includes('security')) return { text: 'Live camera sirf HTTPS link par chalta hai.', cls: 'text-danger' };
+  return { text: 'Live camera start nahi hua (' + (name || 'Error') + (msg ? ': ' + msg.slice(0, 70) : '') + '). Niche Photo Capture try karein.', cls: 'text-danger' };
+}
+
+function buildScanConfig_() {
+  return {
+    fps: 15,
+    qrbox: function(vw, vh) {
+      return { width: Math.max(180, Math.floor(vw * 0.86)), height: Math.max(120, Math.min(220, Math.floor(vh * 0.56))) };
+    },
+    aspectRatio: 1.333,
+    disableFlip: false
+  };
+}
+function createQrInstance_() {
+  const formats = getSupportedFormats_();
+  const opts = { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } };
+  if (formats && formats.length) opts.formatsToSupport = formats;
+  return new Html5Qrcode('qrReader', opts);
+}
+function populateCamerasList_() {
+  if (typeof Html5Qrcode === 'undefined' || !Html5Qrcode.getCameras) return;
+  Html5Qrcode.getCameras().then(cams => {
+    if (!cams || !cams.length) return;
+    APP.availableCameras = cams;
+    document.getElementById('btnSwitchCam').classList.toggle('d-none', cams.length < 2);
+    if (APP.activeCamId) {
+      const idx = cams.findIndex(c => c.id === APP.activeCamId);
+      if (idx >= 0) APP.activeCamIndex = idx;
+    } else {
+      const backIdx = cams.findIndex(c => /back|rear|environment/i.test(c.label || ''));
+      APP.activeCamIndex = backIdx >= 0 ? backIdx : (cams.length - 1);
+    }
+  }).catch(() => {});
+}
+function switchScannerCamera() {
+  if (!APP.availableCameras || APP.availableCameras.length < 2) return;
+  APP.activeCamIndex = (APP.activeCamIndex + 1) % APP.availableCameras.length;
+  APP.activeCamId = APP.availableCameras[APP.activeCamIndex].id;
+  APP.torchOn = false;
+  document.getElementById('btnTorch').classList.add('d-none');
+  startLiveCamera(true);
+}
+
+function startLiveCamera(userRetry) {
+  if (userRetry) APP.scanHandled = false;
+  if (!document.getElementById('scannerModal').classList.contains('show')) return;
+  if (APP.qrStarting) return;
+  APP.qrStarting = true;
+  const myToken = ++APP.scanToken;
+
+  setScanOverlayHint('Camera ready ho raha hai...');
+  setScanStatus('Live camera chalu ho raha hai...', 'text-primary');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    APP.qrStarting = false;
+    setScanOverlayHint('Live camera blocked');
+    setScanStatus('Is browser/iframe me live camera blocked hai. Standalone HTTPS (Netlify Drop / GitHub Pages) ya Photo Capture use karein.', 'text-danger');
+    return;
+  }
+
+  ensureQrLib_()
+    .then(ok => {
+      if (!ok) throw { name: 'LibLoadError', message: 'Scanner library load nahi hui.' };
+      return stopScanner();
+    })
+    .then(() => {
+      if (myToken !== APP.scanToken || !document.getElementById('scannerModal').classList.contains('show')) return;
+      APP.qrInstance = createQrInstance_();
+      const cfg = buildScanConfig_();
+      const preferred = APP.activeCamId ? APP.activeCamId : { facingMode: 'environment' };
+      const onSuccess = decodedText => { if (myToken === APP.scanToken) handleDecodedCode(decodedText); };
+
+      return APP.qrInstance.start(preferred, cfg, onSuccess, () => {})
+        .catch(firstErr => {
+          const low = String((firstErr && firstErr.name) || '').toLowerCase();
+          if (low.includes('notallowed') || low.includes('permission')) throw firstErr;
+          return Html5Qrcode.getCameras().then(cams => {
+            if (!cams || !cams.length) throw firstErr;
+            APP.availableCameras = cams;
+            const backIdx = cams.findIndex(c => /back|rear|environment/i.test(c.label || ''));
+            const pick = cams[backIdx >= 0 ? backIdx : (cams.length - 1)];
+            APP.activeCamId = pick.id;
+            return APP.qrInstance.start(pick.id, cfg, onSuccess, () => {});
+          });
+        })
+        .then(() => {
+          if (myToken !== APP.scanToken || !document.getElementById('scannerModal').classList.contains('show')) return stopScanner();
+          APP.qrRunning = true;
+          setScanOverlayHint('QR / Barcode / IMEI box me rakhein');
+          setScanStatus('Live auto-scan ON hai — code saamne layein.', 'text-success');
+          populateCamerasList_();
+          setTimeout(updateTorchUi_, 400);
+        });
+    })
+    .catch(err => {
+      if (myToken !== APP.scanToken) return;
+      APP.qrRunning = false;
+      setScanOverlayHint('Live camera nahi chala');
+      const d = describeCameraError_(err);
+      setScanStatus(d.text, d.cls);
+    })
+    .finally(() => { APP.qrStarting = false; });
+}
+
+function stopScanner() {
+  const inst = APP.qrInstance;
+  const wasRunning = APP.qrRunning;
+  APP.qrInstance = null;
+  APP.qrRunning = false;
+  APP.torchOn = false;
+  const tb = document.getElementById('btnTorch');
+  if (tb) { tb.classList.add('d-none'); tb.textContent = '🔦 Flash'; }
+  if (!inst) return Promise.resolve();
+  const stopP = wasRunning ? inst.stop().catch(() => {}) : Promise.resolve();
+  return stopP.then(() => { try { return inst.clear(); } catch (e) {} }).catch(() => {});
+}
+
+// High-MP photo fallback
+function decodeWithNativeDetector_(imgSource) {
+  if (typeof window.BarcodeDetector === 'undefined') return Promise.resolve(null);
+  return window.BarcodeDetector.getSupportedFormats()
+    .then(supported => {
+      const wanted = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'data_matrix'];
+      const use = wanted.filter(f => supported.indexOf(f) >= 0);
+      const detector = use.length ? new window.BarcodeDetector({ formats: use }) : new window.BarcodeDetector();
+      return detector.detect(imgSource);
+    })
+    .then(results => (results && results.length && results[0].rawValue) ? results[0].rawValue : null)
+    .catch(() => null);
+}
+function resizeImageToFile_(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob => {
+          if (!blob) { reject(new Error('Resize fail')); return; }
+          resolve({ blob: blob, file: new File([blob], 'scan.jpg', { type: 'image/jpeg' }), canvas: canvas });
+        }, 'image/jpeg', 0.92);
+      } catch (err) { URL.revokeObjectURL(url); reject(err); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image load fail')); };
+    img.src = url;
+  });
+}
+function scanFromPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  const rawFile = input.files[0];
+  APP.scanToken++;
+  APP.scanHandled = false;
+  setScanOverlayHint('Photo scan ho rahi hai...');
+  setScanStatus('Photo se QR / Barcode / IMEI read ho raha hai...', 'text-primary');
+  let tempQr = null;
+  stopScanner()
+    .then(() => ensureQrLib_())
+    .then(async libOk => {
+      let resized = null;
+      try { resized = await resizeImageToFile_(rawFile, 1600); } catch (e) {}
+      if (resized) {
+        const hit = await decodeWithNativeDetector_(resized.canvas);
+        if (hit) return hit;
+      }
+      if (!libOk) throw new Error('Scanner library load nahi hui.');
+      tempQr = createQrInstance_();
+      if (resized) { try { return await tempQr.scanFile(resized.file, false); } catch (e) {} }
+      return await tempQr.scanFile(rawFile, false);
+    })
+    .then(decoded => { if (decoded) handleDecodedCode(decoded); else throw new Error('No code'); })
+    .catch(() => {
+      setScanOverlayHint('Code clear nahi mila');
+      setScanStatus('Photo me code clear nahi mila. Achhi roshni me paas se seedha photo lekar dobara try karein.', 'text-danger');
+    })
+    .finally(() => {
+      if (tempQr) { try { tempQr.clear(); } catch (e) {} }
+      input.value = '';
+    });
+}
+
+// ---------- WHATSAPP ALERTS ----------
+function openWhatsAppModal(msg) {
+  if (!msg) { toast('Sabhi items ka stock OK hai!', 'success'); return; }
+  document.getElementById('waMessageText').value = msg;
+  waModal.show();
+}
+function sendAllLowToWhatsApp() {
+  callServer('getLowStockAlert', [APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Alert error', 'danger'); return; }
+    APP.meta.whatsappLink = res.whatsappLink || APP.meta.whatsappLink;
+    if (!res.lowStockItems.length) { toast('Sabhi items ka stock maintain hai!', 'success'); return; }
+    openWhatsAppModal(res.alertMessage);
+  }, 'Order list ban rahi hai...');
+}
+function copyTextSafe(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => fallbackCopy(txt));
+  else fallbackCopy(txt);
+}
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+}
+function copyAndOpenGroup() {
+  const msg = document.getElementById('waMessageText').value;
+  copyTextSafe(msg);
+  if (APP.meta.whatsappLink) {
+    window.open(APP.meta.whatsappLink, '_blank');
+    toast('Message copy ho gaya! WhatsApp Group me paste karke Send dabayein.', 'success');
+  } else {
+    window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank');
+    toast('Admin Settings me WhatsApp Group Link daal dein. Abhi direct share khola hai.', 'warning');
+  }
+}
+function openDirectWaShare() {
+  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(document.getElementById('waMessageText').value), '_blank');
+}
+
+// ---------- SUPPORT MODAL ----------
+function openSupportModal() {
+  document.getElementById('supDevName').textContent = APP.meta.developerName || 'Suhil Kumar (ApnaSuhil Digital Point)';
+  document.getElementById('supCopyText').textContent = APP.meta.copyrightText || '© 2026 ApnaSuhil Digital Point. All Rights Reserved.';
+  document.getElementById('supNote').textContent = APP.meta.supportNote || 'Setup, barcode scanner, billing ya technical support ke liye sampark karein.';
+
+  const actions = [];
+  const waNum = String(APP.meta.supportWhatsapp || '').replace(/\D/g, '');
+  if (waNum) {
+    const fullWa = waNum.length === 10 ? ('91' + waNum) : waNum;
+    const msg = encodeURIComponent('Namaste, mujhe "' + APP.meta.shopName + '" Stock Software v4.0 me help chahiye.');
+    actions.push('<a class="btn btn-wa" target="_blank" href="https://api.whatsapp.com/send?phone=' + fullWa + '&text=' + msg + '">📲 WhatsApp Support Chat</a>');
+  }
+  if (APP.meta.supportPhone) actions.push('<a class="btn btn-outline-primary fw-semibold" href="tel:' + esc(APP.meta.supportPhone) + '">📞 Call Support: ' + esc(APP.meta.supportPhone) + '</a>');
+  if (APP.meta.supportEmail) actions.push('<a class="btn btn-outline-dark fw-semibold" href="mailto:' + esc(APP.meta.supportEmail) + '">✉ Email Support: ' + esc(APP.meta.supportEmail) + '</a>');
+  if (!actions.length) actions.push('<div class="alert alert-warning small py-2 mb-0">Support contact set karne ke liye Owner login karke <strong>Admin → Developer &amp; Support Info</strong> bharein.</div>');
+  document.getElementById('supActions').innerHTML = actions.join('');
+  supportModal.show();
+}
+
+// ---------- ADMIN PANEL (OWNER ONLY) ----------
+function loadAdminPanel() {
+  callServer('getAdminData', [APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Admin load error', 'danger'); return; }
+    const s = res.settings || {};
+    document.getElementById('admShopName').value = s.SHOP_NAME || '';
+    document.getElementById('admShopPhone').value = s.SHOP_PHONE || '';
+    document.getElementById('admShopGstin').value = s.SHOP_GSTIN || '';
+    document.getElementById('admShopAddr').value = s.SHOP_ADDRESS || '';
+    document.getElementById('admPrintSize').value = s.DEFAULT_PRINT_SIZE || '58mm';
+    document.getElementById('admTaxMode').value = s.DEFAULT_TAX_MODE || 'INCL';
+    document.getElementById('admWaLink').value = s.WHATSAPP_GROUP_LINK || '';
+    document.getElementById('admAlertEmail').value = s.ALERT_EMAIL || '';
+    document.getElementById('admTgToken').value = s.TELEGRAM_BOT_TOKEN || '';
+    document.getElementById('admTgChat').value = s.TELEGRAM_CHAT_ID || '';
+    document.getElementById('admDevName').value = s.DEVELOPER_NAME || '';
+    document.getElementById('admCopyText').value = s.COPYRIGHT_TEXT || '';
+    document.getElementById('admSupWa').value = s.SUPPORT_WHATSAPP || '';
+    document.getElementById('admSupPhone').value = s.SUPPORT_PHONE || '';
+    document.getElementById('admSupEmail').value = s.SUPPORT_EMAIL || '';
+    document.getElementById('admSupNote').value = s.SUPPORT_NOTE || '';
+    APP.adminStaff = res.staffUsers || [];
+    renderAdminStaffTable();
+  }, 'Admin settings load ho rahi hain...');
+}
+
+function saveAdminSettings(e) {
+  e.preventDefault();
+  const updates = {
+    SHOP_NAME: document.getElementById('admShopName').value.trim(),
+    SHOP_PHONE: document.getElementById('admShopPhone').value.trim(),
+    SHOP_GSTIN: document.getElementById('admShopGstin').value.trim(),
+    SHOP_ADDRESS: document.getElementById('admShopAddr').value.trim(),
+    DEFAULT_PRINT_SIZE: document.getElementById('admPrintSize').value,
+    DEFAULT_TAX_MODE: document.getElementById('admTaxMode').value,
+    WHATSAPP_GROUP_LINK: document.getElementById('admWaLink').value.trim(),
+    ALERT_EMAIL: document.getElementById('admAlertEmail').value.trim(),
+    TELEGRAM_BOT_TOKEN: document.getElementById('admTgToken').value.trim(),
+    TELEGRAM_CHAT_ID: document.getElementById('admTgChat').value.trim(),
+    DEVELOPER_NAME: document.getElementById('admDevName').value.trim(),
+    COPYRIGHT_TEXT: document.getElementById('admCopyText').value.trim(),
+    SUPPORT_WHATSAPP: document.getElementById('admSupWa').value.trim(),
+    SUPPORT_PHONE: document.getElementById('admSupPhone').value.trim(),
+    SUPPORT_EMAIL: document.getElementById('admSupEmail').value.trim(),
+    SUPPORT_NOTE: document.getElementById('admSupNote').value.trim()
+  };
+  callServer('saveSettings', [updates, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Settings save fail', 'danger'); return; }
+    applyMeta(res.meta);
+    toast(res.message, 'success');
+  }, 'Settings save ho rahi hain...');
+}
+
+function renderAdminStaffTable() {
+  document.getElementById('adminStaffBody').innerHTML = APP.adminStaff.map((u, idx) =>
+    '<tr>' +
+      '<td class="fw-semibold">' + esc(u.name) + '</td>' +
+      '<td><code>' + esc(u.pin) + '</code></td>' +
+      '<td>' + esc(u.role) + '</td>' +
+      '<td class="small">' + esc(u.phone) + '</td>' +
+      '<td><span class="badge ' + (u.active ? 'badge-OK' : 'badge-OUT') + '">' + (u.active ? 'ACTIVE' : 'OFF') + '</span></td>' +
+      '<td class="text-nowrap">' +
+        '<button class="btn btn-sm btn-outline-primary me-1" onclick="editStaffRow(' + idx + ')">Edit</button>' +
+        '<button class="btn btn-sm ' + (u.active ? 'btn-outline-danger' : 'btn-outline-success') + '" onclick="toggleStaffActive(' + idx + ')">' + (u.active ? 'Off' : 'On') + '</button>' +
+      '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+function editStaffRow(idx) {
+  const u = APP.adminStaff[idx];
+  if (!u) return;
+  document.getElementById('newStaffName').value = u.name;
+  document.getElementById('newStaffPin').value = u.pin;
+  document.getElementById('newStaffRole').value = u.role;
+  document.getElementById('newStaffPhone').value = u.phone;
+}
+
+function addOrUpdateStaff() {
+  const obj = {
+    name: document.getElementById('newStaffName').value.trim(),
+    pin: document.getElementById('newStaffPin').value.trim(),
+    role: document.getElementById('newStaffRole').value,
+    phone: document.getElementById('newStaffPhone').value.trim(),
+    active: 'YES'
+  };
+  callServer('saveStaffUser', [obj, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Staff save error', 'danger'); return; }
+    if (obj.name.toLowerCase() === APP.auth.staffName.toLowerCase() && obj.active === 'YES') {
+      APP.auth.pin = obj.pin;
+      APP.role = obj.role;
+      saveSession_(APP.auth.staffName, obj.pin, APP.sessionRemember);
+      document.getElementById('topRole').textContent = obj.role;
+    }
+    APP.adminStaff = res.staffUsers || [];
+    renderAdminStaffTable();
+    document.getElementById('newStaffName').value = '';
+    document.getElementById('newStaffPin').value = '';
+    document.getElementById('newStaffPhone').value = '';
+    toast(res.message, 'success');
+    refreshAll();
+  }, 'Staff save ho raha hai...');
+}
+
+function toggleStaffActive(idx) {
+  const u = APP.adminStaff[idx];
+  if (!u) return;
+  const obj = { name: u.name, pin: u.pin, role: u.role, phone: u.phone, active: u.active ? 'NO' : 'YES' };
+  callServer('saveStaffUser', [obj, APP.auth], res => {
+    if (!res || !res.ok) { toast((res && res.error) || 'Update error', 'danger'); return; }
+    APP.adminStaff = res.staffUsers || [];
+    renderAdminStaffTable();
+    toast(res.message, 'success');
+    refreshAll();
+  }, 'Status update ho raha hai...');
+}
+</script>
+</body>
+</html>
